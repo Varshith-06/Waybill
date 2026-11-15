@@ -1,0 +1,230 @@
+"""Agents as real OS processes (Phase 7, p.8)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import secrets
+import sys
+from collections import deque
+from typing import Any, Callable
+
+from ..agents.base import spec_of
+from ..kernel.messages import Syscall
+from ..kernel.process import AgentProcess
+
+CONNECT_TIMEOUT = 30.0  # seconds a spawned child gets to dial back
+
+
+class ProcessExecutor:
+    """Owns one OS subprocess per agent, one syscall channel per subprocess.
+
+    One listening socket for the whole executor, bound to 127.0.0.1 on an
+    ephemeral port. Each child gets the endpoint and a single-use token in its
+    environment and sends {"token": ...} as its first line; an unknown, reused
+    or missing token is dropped. The channel is a persistent full-duplex stream
+    and deliberately not HTTP: replies arrive when the scheduler grants a slot,
+    not as responses to requests. (The daemon's control plane is HTTP; this is
+    the data plane.)
+    """
+
+    transport = "socket"
+
+    def __init__(
+        self,
+        mailbox: asyncio.Queue,
+        on_finish: Callable[[AgentProcess, Any], None],
+        on_fail: Callable[[AgentProcess, BaseException], None],
+    ) -> None:
+        self._mailbox = mailbox
+        self._on_finish = on_finish
+        self._on_fail = on_fail
+        self._server: asyncio.Server | None = None
+        self._port: int | None = None
+        self._expected: dict[str, asyncio.Future] = {}
+
+    def start(self, proc: AgentProcess, agent: Any) -> asyncio.Task:
+        task = asyncio.create_task(
+            self._run(proc, agent), name=f"agent-proc-{proc.pid}"
+        )
+        proc.task = task
+        return task
+
+    async def _ensure_server(self) -> None:
+        if self._server is None:
+            self._server = await asyncio.start_server(
+                self._accept, "127.0.0.1", 0
+            )
+            self._port = self._server.sockets[0].getsockname()[1]
+
+    async def _accept(self, reader, writer) -> None:
+        try:
+            hello = await asyncio.wait_for(reader.readline(), timeout=10)
+            token = json.loads(hello).get("token")
+        except Exception:
+            writer.close()
+            return
+        fut = self._expected.pop(token, None) if token else None
+        if fut is None or fut.done():
+            writer.close()
+            return
+        fut.set_result((reader, writer))
+
+    async def _spawn(self) -> tuple[Any, Any]:
+        """Exec the child interpreter. Returns (child, ticket) for _connect."""
+        await self._ensure_server()
+        token = secrets.token_hex(16)
+        fut: asyncio.Future = asyncio.get_running_loop().create_future()
+        self._expected[token] = fut
+        env = dict(
+            os.environ,
+            WAYBILL_CONNECT=f"127.0.0.1:{self._port}",
+            WAYBILL_TOKEN=token,
+        )
+        child = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-X", "utf8",
+            "-m", "waybill.runtime.child",
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+            env=env,
+        )
+        return child, (token, fut)
+
+    async def _connect(self, child: Any, ticket: Any):
+        """Return (reader, writer) for this child's syscall channel."""
+        token, fut = ticket
+        died = asyncio.ensure_future(child.wait())
+        try:
+            done, _ = await asyncio.wait(
+                {fut, died},
+                timeout=CONNECT_TIMEOUT,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            if fut in done:
+                died.cancel()
+                return fut.result()
+            if died in done:
+                detail = (await child.stderr.read()).decode(
+                    "utf-8", errors="replace"
+                ).strip() or "no stderr"
+                raise RuntimeError(
+                    f"agent process died before connecting "
+                    f"(exit {died.result()}): {detail[-400:]}"
+                )
+            raise RuntimeError(
+                f"agent process did not connect within {CONNECT_TIMEOUT:.0f}s"
+            )
+        finally:
+            self._expected.pop(token, None)
+            if not fut.done():
+                fut.cancel()
+
+    async def _run(self, proc: AgentProcess, agent: Any) -> None:
+        stderr_tail: deque[str] = deque(maxlen=40)
+        child = None  # a kill can land before the interpreter even exists
+        writer = None
+        pumps: list[asyncio.Task] = []
+        try:
+            child, ticket = await self._spawn()
+            reader, writer = await self._connect(child, ticket)
+
+            header = {"pid": proc.pid, "name": proc.name, "spec": spec_of(agent)}
+            writer.write((json.dumps(header) + "\n").encode("utf-8"))
+            await writer.drain()
+
+            pumps = [
+                asyncio.create_task(self._feed_replies(proc, writer)),
+                asyncio.create_task(self._collect_stderr(child, stderr_tail)),
+            ]
+
+            while True:
+                line = await reader.readline()
+                if not line:
+                    code = await child.wait()
+                    detail = " | ".join(stderr_tail) or "no stderr"
+                    raise RuntimeError(
+                        f"agent process died (exit {code}): {detail[-400:]}"
+                    )
+                msg = json.loads(line)
+                if msg["type"] == "syscall":
+                    await self._mailbox.put(
+                        Syscall(
+                            pid=proc.pid,
+                            op=msg["op"],
+                            req_id=msg["req_id"],
+                            args=msg["args"],
+                        )
+                    )
+                elif msg["type"] == "finished":
+                    self._on_finish(proc, msg["result"])
+                    return
+                elif msg["type"] == "failed":
+                    self._on_fail(proc, RuntimeError(msg["error"]))
+                    return
+        except asyncio.CancelledError:
+            if child is not None:
+                child.kill()
+                await child.wait()
+            self._on_fail(proc, asyncio.CancelledError("killed"))
+            raise
+        except Exception as exc:
+            self._on_fail(proc, exc)
+        finally:
+            for pump in pumps:
+                pump.cancel()
+            if writer is not None:
+                writer.close()
+            if child is not None:
+                if child.returncode is None:
+                    child.kill()
+                try:
+                    await asyncio.shield(child.wait())
+                except asyncio.CancelledError:
+                    pass
+                self._close_pipes(child)
+
+    @staticmethod
+    def _close_pipes(child) -> None:
+        """Close the child's stderr transport explicitly."""
+        transport = getattr(child, "_transport", None)
+        if transport is None:
+            return
+        try:
+            transport.close()
+        except (OSError, ValueError, AttributeError):
+            pass
+
+    async def _feed_replies(self, proc: AgentProcess, writer) -> None:
+        """Pump the socket into proc.inbox: the only part that knows it is a socket."""
+        while True:
+            reply = await proc.inbox.get()
+            line = json.dumps(
+                {"req_id": reply.req_id, "value": reply.value, "error": reply.error}
+            )
+            writer.write((line + "\n").encode("utf-8"))
+            await writer.drain()
+
+    @staticmethod
+    async def _collect_stderr(child, tail: deque) -> None:
+        while True:
+            line = await child.stderr.readline()
+            if not line:
+                return
+            tail.append(line.decode("utf-8", errors="replace").rstrip())
+
+    async def aclose(self) -> None:
+        """Stop listening. Running channels are unaffected; only new spawns need it."""
+        if self._server is None:
+            return
+        self._server.close()
+        # close() is the whole of what this promises. Since 3.12.1 wait_closed()
+        # also waits for every open connection's handler -- every live agent -- so
+        # bound it and let the loop take whatever is left.
+        try:
+            await asyncio.wait_for(self._server.wait_closed(), timeout=5)
+        except asyncio.TimeoutError:  # not CancelledError: that must propagate
+            pass
+        self._server = None

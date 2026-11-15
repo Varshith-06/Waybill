@@ -1,6 +1,6 @@
 """The memory manager: four kinds behind store / retrieve / share / delete.
 
-    python -m agentos.cli run examples/memory.py     # twice
+    python -m waybill.cli run examples/memory.py     # twice
 
 The Writer is woken by MemoryUpdated, can read the shared finding, and
 cannot read the Researcher's working draft. The longterm counter climbs
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 
-from agentos import Agent, Kernel
+from waybill import Agent, Kernel
 
 
 class Researcher(Agent):

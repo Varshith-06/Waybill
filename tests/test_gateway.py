@@ -18,10 +18,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel  # noqa: E402
-from agentos.api.gateway import Gateway, Server  # noqa: E402
-from agentos.kernel.memory import MemoryManager  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Agent, Kernel  # noqa: E402
+from waybill.api.gateway import Gateway, Server  # noqa: E402
+from waybill.kernel.memory import MemoryManager  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 
@@ -269,7 +269,7 @@ class GatewayTest(unittest.TestCase):
 
         def gateway():
             p = subprocess.Popen(
-                [sys.executable, "-m", "agentos.cli", "--dir", str(self.dir / "rt"),
+                [sys.executable, "-m", "waybill.cli", "--dir", str(self.dir / "rt"),
                  "gateway", "--upstream", self.base, "--port", "0", "--db", str(db),
                  # The two lives below send different latencies, so the body differs:
                  # replay keeps this about the key, not about a changed prompt.
@@ -305,7 +305,7 @@ class Asker(Agent):
 
 
 class KernelThroughGatewayTest(unittest.IsolatedAsyncioTestCase):
-    """AgentOS sends its journalled key on model calls when the endpoint dedups."""
+    """Waybill sends its journalled key on model calls when the endpoint dedups."""
 
     async def asyncSetUp(self):
         self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)

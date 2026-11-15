@@ -11,12 +11,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel  # noqa: E402
-from agentos.agents.llm import ActionError, LLMAgent  # noqa: E402
-from agentos.agents.base import spec_of  # noqa: E402
-from agentos.kernel.permissions import PermissionDenied  # noqa: E402
-from agentos.kernel.states import AgentState  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Agent, Kernel  # noqa: E402
+from waybill.agents.llm import ActionError, LLMAgent  # noqa: E402
+from waybill.agents.base import spec_of  # noqa: E402
+from waybill.kernel.permissions import PermissionDenied  # noqa: E402
+from waybill.kernel.states import AgentState  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 from tests._timing import LIMIT, STARTUP  # noqa: E402
 
@@ -214,8 +214,8 @@ class LLMAgentTest(Base):
 
     async def test_the_spec_of_a_dynamic_agent_round_trips(self):
         """Or it could not be journaled, recovered, or run in a subprocess."""
-        from agentos.agents.base import agent_from_spec
-        from agentos.kernel.messages import assert_serializable
+        from waybill.agents.base import agent_from_spec
+        from waybill.kernel.messages import assert_serializable
 
         agent = LLMAgent(role="Surveyor", goal="measure", tools=["filesystem"],
                          model="m")
@@ -506,8 +506,8 @@ class RetryReplayTest(Base):
 
     def setUp(self):
         super().setUp()
-        from agentos.drivers import REGISTRY
-        from agentos.drivers.base import ToolDriver, ToolError
+        from waybill.drivers import REGISTRY
+        from waybill.drivers.base import ToolDriver, ToolError
 
         class FlakyDriver(ToolDriver):
             name = "flaky"

@@ -1,6 +1,6 @@
-"""The text of AgentOS.pdf. Rendered by build_manual.py."""
+"""The text of Waybill.pdf. Rendered by build_manual.py."""
 
-TITLE = "AgentOS"
+TITLE = "Waybill"
 SUBTITLE = ("An operating system for AI agents.<br/>"
             "A complete reference: every component, why it exists, "
             "and where its limits are.")
@@ -10,7 +10,7 @@ COVER = [
     "a system call are. It assumes nothing about AI agents, and nothing at all "
     "about this project. Everything else is explained as it comes up.</i>",
     "",
-    "Read Part I to understand what AgentOS is and the one design decision "
+    "Read Part I to understand what Waybill is and the one design decision "
     "everything else follows from. Read Part II for the kernel, component by "
     "component. Part III covers how agents actually run as operating-system "
     "processes; Part IV, how the system is used as a hosted service, "
@@ -21,7 +21,7 @@ COVER = [
 
 TOC = [
     ("Part I — The idea", [
-        "1. What AgentOS is", "2. Why an operating system", "3. Vocabulary",
+        "1. What Waybill is", "2. Why an operating system", "3. Vocabulary",
         "4. The one architectural decision",
     ]),
     ("Part II — The kernel", [
@@ -53,9 +53,9 @@ CONTENT: list[tuple] = [
 
     ("h1", "Part I — The idea"),
 
-    ("h2", "1. What AgentOS is"),
+    ("h2", "1. What Waybill is"),
     ("body",
-     "AgentOS is a <b>runtime for AI agents</b>: a long-running program that "
+     "Waybill is a <b>runtime for AI agents</b>: a long-running program that "
      "owns agents the way an operating system owns processes. You hand it work; "
      "it decides when each agent runs, what each one is allowed to touch, what "
      "each one costs, and what happens when something crashes."),
@@ -63,7 +63,7 @@ CONTENT: list[tuple] = [
      "The distinction that matters is between a <b>library</b> and a "
      "<b>runtime</b>. Most agent tools today are libraries: you import them into "
      "your program, and your program is in charge. If your program stops, "
-     "everything stops with it. AgentOS is a separate process that keeps "
+     "everything stops with it. Waybill is a separate process that keeps "
      "running whether or not your program does — closer in shape to a database "
      "server than to a package you import."),
     ("body",
@@ -100,12 +100,12 @@ CONTENT: list[tuple] = [
      "&ldquo;who is allowed to spend money?&rdquo; or &ldquo;what happens if "
      "this dies halfway?&rdquo;"),
     ("body",
-     "So AgentOS applies the same move. Agents stop calling tools and models "
+     "So Waybill applies the same move. Agents stop calling tools and models "
      "directly, and start asking a kernel. The table below is the mapping, and "
      "it is worth reading closely — most of the rest of this manual is one row "
      "of it at a time."),
     ("table", (
-        ["In a traditional OS", "In AgentOS", "What it manages"],
+        ["In a traditional OS", "In Waybill", "What it manages"],
         [
             ["Process", "Agent", "A unit of work with an identity, a lifecycle, and a parent"],
             ["System call", "Syscall over a message boundary", "The only way an agent affects anything"],
@@ -122,7 +122,7 @@ CONTENT: list[tuple] = [
      "<b>One row has no equivalent.</b> Traditional operating systems have no "
      "notion of &ldquo;wait for a human to approve this.&rdquo; Agent systems "
      "need it constantly, because agents take actions people want a say in. "
-     "AgentOS treats a waiting human as exactly the same kind of thing as a "
+     "Waybill treats a waiting human as exactly the same kind of thing as a "
      "waiting tool call — see §10."),
 
     ("h2", "3. Vocabulary"),
@@ -133,7 +133,7 @@ CONTENT: list[tuple] = [
         ["Term", "Meaning"],
         [
             ["<b>Agent</b>", "A unit of work the runtime manages. In code, a Python class with a <font face='Courier'>run()</font> method. At runtime, a process with a PID."],
-            ["<b>Kernel</b>", "The part of AgentOS that owns everything: the process table, the scheduler, permissions, the journal. Agents never hold a reference to it."],
+            ["<b>Kernel</b>", "The part of Waybill that owns everything: the process table, the scheduler, permissions, the journal. Agents never hold a reference to it."],
             ["<b>Syscall</b>", "A request from an agent to the kernel — &ldquo;spawn this child&rdquo;, &ldquo;call this tool&rdquo;, &ldquo;wait for that event&rdquo;. Travels as JSON."],
             ["<b>Context</b> (<font face='Courier'>ctx</font>)", "The object an agent uses to make syscalls. It is the agent's <i>entire</i> view of the world."],
             ["<b>Capability</b>", "The right to use one tool, named as a string: <font face='Courier'>filesystem</font>, <font face='Courier'>shell</font>, <font face='Courier'>sql</font>."],
@@ -141,7 +141,7 @@ CONTENT: list[tuple] = [
             ["<b>Driver</b>", "The code behind a capability. Owns retries, timeouts, rate limits, caching for that one tool."],
             ["<b>Event</b>", "A named announcement (&ldquo;<font face='Courier'>MeasurementsReady</font>&rdquo;) that wakes whoever is waiting for it."],
             ["<b>Journal</b>", "The record of every completed syscall and its result. The basis of crash recovery."],
-            ["<b>Checkpoint</b>", "A point a crashed agent can resume from. In AgentOS every completed syscall is one."],
+            ["<b>Checkpoint</b>", "A point a crashed agent can resume from. In Waybill every completed syscall is one."],
             ["<b>Daemon</b>", "The long-running server process that hosts the kernel and serves the HTTP API."],
             ["<b>Task</b>", "A goal submitted to the daemon, plus the whole tree of agents created to satisfy it."],
         ],
@@ -158,7 +158,7 @@ CONTENT: list[tuple] = [
      "back as plain JSON.</b>"),
     ("body",
      "In ordinary Python this would be unusual. You would normally let an agent "
-     "hold a reference to a tool object and call methods on it. AgentOS "
+     "hold a reference to a tool object and call methods on it. Waybill "
      "deliberately refuses. An agent that wants to read a file does not get a "
      "file object; it sends a message describing what it wants and waits for a "
      "message describing what happened."),
@@ -216,7 +216,7 @@ other_agent.run()     # raises DirectInvocationError
     ("body",
      "That whole record is what <font face='Courier'>agent ps</font> prints:"),
     ("code", """
-$ python -m agentos.cli ps
+$ python -m waybill.cli ps
 
 PID  NAME      PARENT  CHILDREN  STATUS    PRIORITY  WAITING ON     MODEL      PERMS       CKPT
 1    Planner   -       2         Running   Normal    -              gpt-oss    filesystem  #11
@@ -455,7 +455,7 @@ approval = await ctx.request_approval(
 )
 
 # Meanwhile, from another terminal, possibly days later:
-$ python -m agentos.cli approve 1 --as "Senior Engineer"
+$ python -m waybill.cli approve 1 --as "Senior Engineer"
 """),
     ("body",
      "Approving with the wrong role is refused. An agent blocked on a human is "
@@ -495,7 +495,7 @@ $ python -m agentos.cli approve 1 --as "Senior Engineer"
      "changes, so revoking a capability affects a <i>running</i> system: the "
      "next request after the edit is refused."),
     ("code", """
-// .agentos/permissions.json
+// .waybill/permissions.json
 {
   "Finance":  ["sql", "email"],
   "Coder":    ["filesystem", "python"],
@@ -651,7 +651,7 @@ reply["text"], reply["model"], reply["cost"]
 
     ("h2", "15. The journal and crash recovery"),
     ("body",
-     "This is the component that most distinguishes AgentOS, so it is worth "
+     "This is the component that most distinguishes Waybill, so it is worth "
      "reading slowly."),
     ("h3", "The problem"),
     ("body",
@@ -665,7 +665,7 @@ reply["text"], reply["model"], reply["cost"]
      "re-pays for the twelve model calls, and sends the email twice."),
     ("h3", "The solution"),
     ("body",
-     "AgentOS never snapshots anything, and does not need to. Because every "
+     "Waybill never snapshots anything, and does not need to. Because every "
      "action crosses the syscall boundary as JSON (§4), the kernel can write "
      "down <b>every syscall and its reply</b> as they happen. That record is the "
      "journal."),
@@ -684,9 +684,9 @@ reply["text"], reply["model"], reply["cost"]
      "<i>completed syscall</i>: at most the one call still in flight, which "
      "the next section deals with."),
     ("code", """
-$ python -m agentos.cli run examples/crash.py   # 3 workers x 5 slow steps
+$ python -m waybill.cli run examples/crash.py   # 3 workers x 5 slow steps
 $ kill -9 <os_pid>                              # mid-run, no cleanup, no mercy
-$ python -m agentos.cli recover
+$ python -m waybill.cli recover
 
 # The crash log ends with every (worker, step) pair exactly once.
 """),
@@ -718,10 +718,10 @@ $ python -m agentos.cli recover
      "together — the call is re-issued under its original key and applied at "
      "most once."),
     ("body",
-     "Model providers do not deduplicate (§24). But a model call changes "
+     "Model providers generally do not deduplicate by key. But a model call changes "
      "nothing at the provider except the bill: its only product is the reply. "
      "If the reply outlives the crash, the call need not be made again at all. "
-     "AgentOS keeps it in one of two places, depending on what died:"),
+     "Waybill keeps it in one of two places, depending on what died:"),
     ("bullets", [
         "<b>The agent died, the kernel lived.</b> The kernel still holds the "
         "agent's call, so it lets the call finish, journals the reply under the "
@@ -742,10 +742,17 @@ $ python -m agentos.cli recover
      "record, or refused under "
      "<font face='Courier'>on_ambiguous=&quot;fail&quot;</font>, so a "
      "duplicate is never silent."),
+    ("body",
+     "Frameworks that do not call through a kernel get the same effect from "
+     "<font face='Courier'>agent gateway --upstream &lt;url&gt;</font>: a "
+     "deduplicating model gateway in its own process. It finishes a call whose "
+     "client disconnected, keeps the reply under the stable call key the "
+     "framework sends, and answers the resumed framework's repeat with it, as "
+     "long as the gateway itself survives. A key reused with a different body "
+     "is a new call by default, billed and flagged."),
     ("note",
-     "<b>The honest claim.</b> Without these mechanisms AgentOS re-billed a "
-     "call in 73% of random crashes, like every other framework measured. With "
-     "them, 0 of 380 agent and runtime crashes re-billed a call (§24). A host "
+     "<b>The honest claim.</b> Adoption covers an agent crash and couriers a "
+     "runtime crash. A host "
      "crash is still at-least-once; what changes is that it is flagged. A "
      "request that changes across the crash is billed again on purpose, and "
      "published as ReplayDiverged, so an agent never reads the answer to "
@@ -753,7 +760,7 @@ $ python -m agentos.cli recover
 
     ("h2", "16. The store"),
     ("body",
-     "One SQLite database, <font face='Courier'>.agentos/runtime.db</font>, "
+     "One SQLite database, <font face='Courier'>.waybill/runtime.db</font>, "
      "holds everything durable: the process table, the log, events and who "
      "consumed them, approvals, memory, the journal, model calls, tool calls, "
      "and a queue of control commands from the CLI."),
@@ -863,10 +870,10 @@ $ python -m agentos.cli recover
      "applications connect to a runtime that already exists rather than each "
      "creating their own."),
     ("code", """
-$ python -m agentos.cli daemon                # terminal 1: the runtime
+$ python -m waybill.cli daemon                # terminal 1: the runtime
 $ python examples/app_research.py             # terminal 2: an application
 $ python examples/app_support.py              # terminal 3: another one
-$ python -m agentos.cli ps                    # everyone's agents, one table
+$ python -m waybill.cli ps                    # everyone's agents, one table
 """),
     ("body",
      "Applications are thin clients. They submit an agent as its <i>spec</i> — "
@@ -902,7 +909,7 @@ $ python -m agentos.cli ps                    # everyone's agents, one table
      "Served at <font face='Courier'>/</font>: running, waiting and blocked "
      "agents, the live dependency graph, the event timeline, memory, model "
      "usage, tool usage, latency, cost, and GPU utilisation if there is a GPU. "
-     "One HTML file, no build step. GPU is <i>reporting only</i> — AgentOS does "
+     "One HTML file, no build step. GPU is <i>reporting only</i> — Waybill does "
      "not schedule GPU memory, and says &ldquo;none&rdquo; on a machine without "
      "one."),
 
@@ -914,10 +921,10 @@ $ python -m agentos.cli ps                    # everyone's agents, one table
      "their agents logged, and <font face='Courier'>/shutdown</font> stops "
      "everything."),
     ("code", """
-$ AGENTOS_TOKEN=$(openssl rand -hex 16) \\
-      python -m agentos.cli daemon --host 0.0.0.0
+$ WAYBILL_TOKEN=$(openssl rand -hex 16) \\
+      python -m waybill.cli daemon --host 0.0.0.0
 
-$ curl -H "Authorization: Bearer $AGENTOS_TOKEN" localhost:7070/ps
+$ curl -H "Authorization: Bearer $WAYBILL_TOKEN" localhost:7070/ps
 """),
     ("bullets", [
         "<b>No token means loopback only.</b> Binding any other interface "
@@ -1009,7 +1016,7 @@ $ curl -H "Authorization: Bearer $AGENTOS_TOKEN" localhost:7070/ps
      "hand-written one, still decides its own events."),
     ("h3", "The hosted path, end to end"),
     ("code", """
-$ python -m agentos.cli daemon --host 0.0.0.0 \\
+$ python -m waybill.cli daemon --host 0.0.0.0 \\
       --task-tools filesystem,http --task-budget 0.50
 
 $ curl -H "Authorization: Bearer $TOKEN" -X POST host:7070/task \\
@@ -1100,7 +1107,7 @@ $ curl -H "Authorization: Bearer $TOKEN" host:7070/task/1
      "Each step increments a counter in durable memory, so a step that ran "
      "twice is arithmetically visible — the benchmark does not have to trust "
      "any log. This measures replay of <i>completed</i> steps; what a real "
-     "kill does to the call in flight is §24's subject."),
+     "kill does to the call in flight is §15's subject."),
     ("table", (
         ["Metric", "Result"],
         [
@@ -1165,80 +1172,32 @@ control, with shell granted: shell.run -> detector works
      "stopped the model from answering at all."),
 
     ("h2", "24. Compared with other frameworks"),
-    ("body",
-     "<font face='Courier'>benchmarks/crashstudy/</font> runs one six-call "
-     "workload under ten configurations of seven frameworks, each written and "
-     "resumed the way its own documentation shows. The whole process tree is "
-     "killed at a uniformly random moment, and the calls are counted by a "
-     "separate provider process that charges on receipt — no framework grades "
-     "its own homework. The same run was repeated against three hosted models."),
-    ("h3", "Billable calls repeated after a hard kill"),
-    ("table", (
-        ["Configuration (30 crashes, no keys)", "Crashes re-billed", "Calls per crash"],
-        [
-            ["AgentOS, before adoption and couriers", "73%", "0.73"],
-            ["LangGraph, one node per call", "67%", "0.67"],
-            ["Temporal, activity per call", "80%", "0.80"],
-            ["DBOS, step per call", "70%", "0.70"],
-            ["CrewAI, guarded or checkpointed steps", "77–80%", "0.77–0.80"],
-            ["Prefect, cached tasks", "73%", "0.73"],
-            ["AutoGen, save_state per call", "70%", "0.70"],
-            ["LangGraph, loop in one node", "100%", "<b>3.03</b>"],
-            ["CrewAI Flow with @persist", "100%", "<b>2.77</b>"],
-        ],
-        [0.52, 0.24, 0.24])),
-    ("body",
-     "Two things set the bill. <b>Granularity</b> decides how much a crash "
-     "repeats: a recovery unit that spans the run repeats everything it had "
-     "done. And with one unit per call, nobody escapes the <b>call in "
-     "flight</b>: it is re-billed from the moment the provider commits to it "
-     "until its reply is recorded, which is most of the time for a real agent. "
-     "Idempotency keys removed every duplicate against a provider built to "
-     "honour them — but Groq, OpenRouter, Google and Cohere all ignored the key, and "
-     "on real models keyed configurations re-billed about as often as unkeyed "
-     "ones."),
-    ("body",
-     "Keeping the reply alive (§15) is what closed the gap. Against a provider "
-     "that ignores keys, agent and runtime crashes that re-billed a call went "
-     "from 287 of 380 to <b>0 of 380</b>, on Windows, on Linux and on five hosted "
-     "models. Couriers cost one process hand-off per call: 100-145ms on "
-     "Windows, about 30ms on Linux. Other frameworks get the same effect from "
-     "<font face='Courier'>agent gateway</font>, which finishes a call whose "
-     "client disconnected and answers the resumed framework's repeat of its "
-     "key: 263 of 350 crashes re-billed without it, none with it, if the "
-     "gateway survives. Killed with the run, it re-billed 61 of 90."),
     ("h3", "Overhead and latency: against Temporal only"),
     ("body",
-     "The recovery table above is a fair fight, because checkpoint "
-     "granularity has nothing to do with where code executes. Timing tables "
-     "are not. LangGraph, CrewAI and AutoGen run a step as a function call "
-     "inside a single process; every AgentOS step crosses into a separate "
+     "Timing tables across frameworks are rarely a fair fight. LangGraph, CrewAI and AutoGen run a step as a function call "
+     "inside a single process; every Waybill step crosses into a separate "
      "operating-system process. Putting those figures in one column would "
      "mislead in both directions, so only Temporal appears here — it also "
      "crosses a real boundary on every step."),
     ("table", (
-        ["", "AgentOS", "Temporal"],
+        ["", "Waybill", "Temporal"],
         [
             ["Per durable step", "<b>10.6ms</b> — a socket into another address space", "68.7ms — gRPC to a server"],
             ["Approve &rarr; finished", "<b>1.9ms</b> (worst 2.5ms)", "7.3ms (worst 8.9ms)"],
-            ["Call in flight at a kill", "<b>billed once</b> with couriers (0 of 380 crashes, with adoption)", "re-billed in 80% of crashes with one worker (at-least-once, as documented). With split workers: 0 of 30 if the workflow worker dies, 22 of 30 if the activity worker does"],
             ["What it needs", "one process, zero dependencies", "a server cluster"],
             ["Durability boundary", "this machine", "many machines"],
         ],
         [0.26, 0.40, 0.34])),
     ("note",
-     "<b>Read this fairly.</b> Temporal's repeat is its documented "
-     "at-least-once contract working exactly as intended, and its overhead buys "
+     "<b>Read this fairly.</b> Temporal's overhead buys "
      "durability that survives the whole machine, coordinated across many hosts "
-     "— something AgentOS does not attempt. CrewAI and AutoGen never advertised "
-     "durable execution at all, so their recovery column measures what happens "
-     "when a process dies, not a promise either of them broke. And on workloads "
-     "where each step does real work, every framework lands within a few points "
-     "of the floor: that column is a wash."),
+     "— something Waybill does not attempt. And on workloads where each step "
+     "does real work, per-step overhead is a few milliseconds against seconds "
+     "of model time."),
     ("body",
      "Scope, plainly: one machine, one family of workloads, and single-process "
      "except where Temporal requires otherwise. These numbers measure runtime "
-     "overhead and recovery granularity. They say nothing about ecosystems, "
+     "overhead. They say nothing about ecosystems, "
      "integrations, or how good any framework's agents are at their jobs."),
 
     ("h1", "Part VI — Reference"),
@@ -1297,12 +1256,11 @@ control, with shell granted: shell.run -> detector works
             ["<font face='Courier'>runtime/daemon.py</font>", "The long-running server", "§19"],
             ["<font face='Courier'>runtime/courier.py</font>", "One process per call, outside the runtime's crash", "§15"],
             ["<font face='Courier'>drivers/mcp.py</font>", "Any MCP server as a capability; pins and quarantine", "§12"],
-            ["<font face='Courier'>api/gateway.py</font>", "The deduplicating model gateway", "§24"],
+            ["<font face='Courier'>api/gateway.py</font>", "The deduplicating model gateway", "§15"],
             ["<font face='Courier'>api/mcp.py</font>", "This runtime as an MCP server", "§25"],
             ["<font face='Courier'>api/server.py</font>", "HTTP routes, authentication, task validation", "§19, §20"],
             ["<font face='Courier'>agents/llm.py</font>", "The agent whose parameters are its identity", "§21"],
             ["<font face='Courier'>benchmarks/</font>", "bench, schedulers, attenuate, schemas", "§23"],
-            ["<font face='Courier'>benchmarks/crashstudy/</font>", "The crash study, its results, and reproduce.sh", "§24"],
         ],
         [0.32, 0.50, 0.18])),
 
@@ -1325,7 +1283,7 @@ control, with shell granted: shell.run -> detector works
      "replay is the same idea as the syscall journal. It buys durability that "
      "survives whole-machine failure across many hosts; it costs a server "
      "cluster to operate and about twenty times the per-step overhead here. "
-     "AgentOS is in-process, single-node, zero-dependency, and adds the "
+     "Waybill is in-process, single-node, zero-dependency, and adds the "
      "agent-specific parts Temporal has no opinion about: capability "
      "attenuation, model routing by class, a token ledger, human approval as a "
      "kernel object. (§24)"),
@@ -1339,7 +1297,7 @@ control, with shell granted: shell.run -> detector works
      "flight when the machine died is the exception: its courier died with "
      "it, so it is re-issued and flagged as possibly a repeat. If only the "
      "runtime or an agent died, that call's reply survived and is used "
-     "instead. (§15, §24)"),
+     "instead. (§15)"),
 
     ("h3", "Can an agent escape its permissions?"),
     ("body",

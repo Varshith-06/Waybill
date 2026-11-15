@@ -12,9 +12,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel  # noqa: E402
-from agentos.kernel import store as memory_store  # noqa: E402
-from agentos.kernel.store import Store, unpack_vector  # noqa: E402
+from waybill import Agent, Kernel  # noqa: E402
+from waybill.kernel import store as memory_store  # noqa: E402
+from waybill.kernel.store import Store, unpack_vector  # noqa: E402
 
 from tests._timing import LIMIT, STARTUP  # noqa: E402
 

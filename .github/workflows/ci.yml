@@ -94,5 +94,5 @@ jobs:
           python -m venv /tmp/venv
           /tmp/venv/bin/pip install dist/*.whl
           cd /tmp
-          /tmp/venv/bin/python -c "import agentos; print('agentos', agentos.__version__)"
+          /tmp/venv/bin/python -c "import waybill; print('waybill', waybill.__version__)"
           /tmp/venv/bin/agent --help > /dev/null

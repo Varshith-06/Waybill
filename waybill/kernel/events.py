@@ -1,0 +1,76 @@
+"""The event bus (Waybill.pdf p.4-5)."""
+
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass, field
+from typing import Any
+
+KERNEL_EVENTS: frozenset[str] = frozenset(
+    {
+        "AgentFinished",
+        "AgentFailed",
+        "ToolCompleted",
+        "HumanApproved",
+        "MemoryUpdated",
+        "ModelFinished",
+        "TimerExpired",
+        "FileCreated",
+        "OutcomeAmbiguous",
+        "ReplayDiverged",
+    }
+)
+
+
+class InvalidEvent(Exception):
+    """A malformed event type."""
+
+
+def validate(event_type: Any) -> str:
+    if not isinstance(event_type, str) or not event_type.strip():
+        raise InvalidEvent(f"event type must be a non-empty string, got {event_type!r}")
+    return event_type
+
+
+@dataclass(slots=True)
+class Event:
+    type: str
+    payload: dict[str, Any]
+    source_pid: int | None
+    seq: int
+
+
+@dataclass(slots=True)
+class EventBus:
+    # pid -> event type -> buffered events not yet consumed
+    inboxes: dict[int, dict[str, deque[Event]]] = field(default_factory=dict)
+    history: list[Event] = field(default_factory=list)
+    _seq: int = 0
+
+    def subscribe(self, pid: int, event_type: str) -> None:
+        validate(event_type)
+        self.inboxes.setdefault(pid, {}).setdefault(event_type, deque())
+
+    def subscribers(self, event_type: str) -> list[int]:
+        return [pid for pid, topics in self.inboxes.items() if event_type in topics]
+
+    def publish(
+        self, event_type: str, payload: dict[str, Any], source_pid: int | None = None
+    ) -> Event:
+        validate(event_type)
+        self._seq += 1
+        event = Event(event_type, payload, source_pid, self._seq)
+        self.history.append(event)
+        for pid in self.subscribers(event_type):
+            self.inboxes[pid][event_type].append(event)
+        return event
+
+    def consume(self, pid: int, event_type: str) -> Event | None:
+        """Take the oldest buffered event of this type for this subscriber."""
+        queue = self.inboxes.get(pid, {}).get(event_type)
+        if queue:
+            return queue.popleft()
+        return None
+
+    def forget(self, pid: int) -> None:
+        self.inboxes.pop(pid, None)

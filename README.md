@@ -1,6 +1,6 @@
-# AgentOS
+# Waybill
 
-[![CI](https://github.com/Varshith-06/AgentOS/actions/workflows/ci.yml/badge.svg)](https://github.com/Varshith-06/AgentOS/actions/workflows/ci.yml)
+[![CI](https://github.com/Varshith-06/Waybill/actions/workflows/ci.yml/badge.svg)](https://github.com/Varshith-06/Waybill/actions/workflows/ci.yml)
 ![Python 3.11 – 3.14](https://img.shields.io/badge/python-3.11%20%E2%80%93%203.14-blue)
 ![Dependencies: zero](https://img.shields.io/badge/dependencies-zero-brightgreen)
 ![Tests: 286 passing](https://img.shields.io/badge/tests-286%20passing-brightgreen)
@@ -13,12 +13,11 @@ Agents run as OS processes with PIDs, a nine-state lifecycle, and a
 scheduler. Every tool call, model call, and message crosses a syscall
 boundary, is permission-checked, journaled, and billed. `kill -9` the runtime
 mid-task and it resumes from its last completed call. The one call that was
-*in flight* is the exception, for AgentOS and for every framework we measured:
-by default it gets re-issued under its original idempotency key when the tool
-honours one, and otherwise it is re-issued **and flagged**. Adoption and couriers
+*in flight* is the exception, here as in any framework: by default it gets
+re-issued under its original idempotency key when the tool honours one, and
+otherwise it is re-issued **and flagged**. Adoption and couriers
 (`Kernel(courier=True)`) keep its reply instead, so it is not re-issued at all.
-See [what a crash costs](#what-a-crash-costs) for ten configurations of six
-frameworks and AgentOS, killed at random moments.
+See [surviving a crash](#surviving-a-crash).
 
 And because an agent's identity is JSON, agents don't have to be written in
 advance. POST a sentence and a tool list; a planner **invents the team at
@@ -49,7 +48,7 @@ config at a real one and the same code runs live.
 
 **Contents:** [Runtime, not library](#a-runtime-not-a-library) ·
 [The numbers](#the-numbers) · [Head-to-head](#head-to-head) ·
-[What a crash costs](#what-a-crash-costs) ·
+[Surviving a crash](#surviving-a-crash) ·
 [How it works](#how-it-works) · [Invented agents](#agents-invented-at-runtime) ·
 [MCP, both ways](#mcp-both-ways) · [Running it for real](#running-it-for-real) · [Try it](#try-it) ·
 [Layout](#layout)
@@ -66,7 +65,7 @@ config at a real one and the same code runs live.
 | **Durable step overhead** | 10.6ms per step, each crossing a real process boundary — 6× cheaper than Temporal |
 | **Multi-app cost ledger** | one ledger, exact to the token, across every application |
 | **Capability ceiling** | **0 escapes** in 10 adversarial attacks — a real model actively trying — and in 4 more from hostile MCP servers |
-| **MCP, both ways** | any MCP server mounts as a capability (`mcp:github`), checked, attenuated, journaled, and pinned against rug pulls; AgentOS is itself an MCP server, so Claude Code can run teams on it |
+| **MCP, both ways** | any MCP server mounts as a capability (`mcp:github`), checked, attenuated, journaled, and pinned against rug pulls; Waybill is itself an MCP server, so Claude Code can run teams on it |
 | **Spending** | per-task budget the kernel enforces, metered across the whole tree |
 | **Auth** | bearer token on every route; refuses to bind non-loopback without one |
 | **Test suite** | 286 tests, zero dependencies, fully offline |
@@ -77,7 +76,7 @@ config at a real one and the same code runs live.
 ## A runtime, not a library
 
 LangGraph, CrewAI, and AutoGen are libraries: you `import` them, and your
-application owns the orchestration state. AgentOS is a **daemon your
+application owns the orchestration state. Waybill is a **daemon your
 applications connect to** — closer to Postgres than to an ORM. That is a real
 trade, in both directions.
 
@@ -112,7 +111,7 @@ trade, in both directions.
   daemon. That discipline is exactly what makes recovery and process
   isolation work, but it is a discipline.
 - **Ecosystem.** LangGraph has hundreds of integrations, streaming UIs, and a
-  hosted platform. This has six drivers, four model providers, and no
+  hosted platform. This has seven drivers (one mounts any MCP server), four model providers, and no
   streaming. Zero dependencies cuts both ways.
 - **A process per agent.** Not a mode — the only mode. Starting one costs
   around 100ms and tens of megabytes, so ten thousand simultaneous agents is
@@ -269,11 +268,10 @@ counted in a shared tally table — no framework grades its own homework — and
 the crash is a real OS kill delivered once every framework has completed the
 same work. Any comparator not installed is skipped.
 
-The recovery comparison that used to sit here is gone: it killed every
-framework at one fixed moment, and that moment fell inside a separately
-journaled sleep for AgentOS but inside the billable call for everyone else.
-Its replacement kills at uniformly random moments; see
-[what a crash costs](#what-a-crash-costs).
+There is no recovery comparison here: `compare.py` kills every framework at one
+fixed moment, and that moment falls inside a separately journaled sleep for
+Waybill but inside the billable call for everyone else, so its recovery numbers
+would not be a fair fight.
 
 ### Why every agent is its own process
 
@@ -340,14 +338,14 @@ the wrong architecture for a fan-out of thousands of trivial ones.
 
 A crash comparison is a fair fight: checkpoint granularity has nothing to do
 with where code executes. **Timing tables are not.** LangGraph, CrewAI
-and AutoGen run a step as a function call inside one process; AgentOS crosses
+and AutoGen run a step as a function call inside one process; Waybill crosses
 into a separate operating-system process every time. Putting those numbers in
 one column would flatter nobody and inform no one, so they are gone.
 
 That leaves **Temporal**, which is the honest peer: it also crosses a real
 boundary on every step, and it also survives the machine its caller is on.
 
-| | AgentOS | Temporal |
+| | Waybill | Temporal |
 |---|---|---|
 | per durable step | **10.6ms** — a socket into another address space | 68.7ms — gRPC to a server |
 | approve → agent finished | **2.2ms** (worst 2.5ms) | 7.3ms (worst 8.9ms) |
@@ -355,12 +353,12 @@ boundary on every step, and it also survives the machine its caller is on.
 | durability boundary | this machine | many machines |
 
 Roughly six times cheaper per step and three times faster to wake an agent
-from a human decision — while Temporal buys something AgentOS does not
+from a human decision — while Temporal buys something Waybill does not
 attempt: durability that survives the whole machine, coordinated across
 hosts. If you need that, the trade is worth it and you should use Temporal.
 
 **With real work in the steps** — 600ms each, about one modest model call —
-the gap disappears entirely: **AgentOS +3.5%** over the floor against
+the gap disappears entirely: **Waybill +3.5%** over the floor against
 Temporal's +3.4%. A process boundary costs single-digit milliseconds; a model
 call costs hundreds. That is the column reflecting what a real workload feels
 like, and there is nothing between them in it.
@@ -373,7 +371,7 @@ land in one place:
 
 | | can answer "what did all of that cost?" |
 |---|---|
-| **AgentOS** | **yes — one ledger, exact to the token** |
+| **Waybill** | **yes — one ledger, exact to the token** |
 | any library | no — each application owns its own state |
 
 `compare.py` still runs all five frameworks; the README simply stops
@@ -381,77 +379,25 @@ publishing the numbers that cannot be read fairly.
 
 ---
 
-## What a crash costs
+## Surviving a crash
 
-`benchmarks/crashstudy/` asks every framework the same question. Six billable
-calls go to a separate process that charges on receipt and answers 300ms later,
-which is what a model API looks like to a client that dies. Each framework
-recovers the way its own documentation says to. The kill takes the whole
-process tree, at a uniformly random moment. The provider's ledger is the only
-thing counted.
-
-**Duplicate charges per crash, no idempotency keys** (30 crashes each; the
-model, at each framework's measured call cycle, is in
-[the crash study README](benchmarks/crashstudy/README.md)):
-
-| configuration | P(duplicate) | duplicates per crash | model |
-|---|---|---|---|
-| AgentOS | 0.73 | 0.73 | 0.73 |
-| LangGraph, node per call | 0.67 | 0.67 | 0.73 |
-| Temporal, activity per call | 0.80 | 0.80 | 0.69 |
-| DBOS, step per call | 0.70 | 0.70 | 0.70 |
-| CrewAI, steps guarded on restored state | 0.77 | 0.77 | 0.68 |
-| CrewAI, `CheckpointConfig` + `Flow.from_checkpoint` | 0.80 | 0.80 | 0.75 |
-| Prefect, cached tasks | 0.73 | 0.73 | 0.70 |
-| AutoGen, `save_state` after each call | 0.70 | 0.70 | 0.73 |
-| LangGraph, agent loop in one node | 1.00 | **3.03** | 3.23 |
-| CrewAI Flow + `@persist`, resumed by state id | 1.00 | **2.77** | 3.07 |
-
-**With a stable idempotency key the provider honours: zero, in all ten, in 300
-crashes.**
-
-Four things to take from it:
-
-- **Nobody escapes the call in flight, AgentOS included.** A kill between the
-  provider applying a call and the framework recording the reply re-bills that
-  call on every framework here: all 163 kills that landed inside a 300ms call
-  re-billed it. The window closes only once the framework has recorded the
-  reply, a few tens of milliseconds later. How often a crash lands there depends on
-  the share of a run spent inside calls: with 0.1s of local work per call it is most
-  crashes, and an agent with long tool steps sees fewer.
-- **Granularity decides how much more you pay.** A recovery unit that spans
-  the whole loop repeats everything it had done. CrewAI's documented resume
-  restores the flow's state and then runs it again from `@start`.
-- **Exactly-once lives in the provider contract.** Keys took every framework to
-  zero. For model calls, though, there is no contract to honour: the official
-  `openai` and `anthropic` Python SDKs generate an idempotency key and never
-  send it, and we found no deduplication in their documentation. Four services
-  (Groq, OpenRouter, Google, Cohere) ignored a repeated `Idempotency-Key` in every
-  pair, and Groq admitted every streaming request whose client was killed mid-response.
-  Rerun on three Groq models, keyed per-call configurations re-billed a call in
-  139 of 242 crashes, against 151 of 247 without a key.
-- **Most duplicates are silent.** In our runs, only Temporal (an activity's attempt
-  number) and AgentOS (an `OutcomeAmbiguous` event) told the application that a
-  re-executed call may be a repeat. On real models both flagged every duplicate, with
-  19 of 32 flags correct for Temporal and 23 of 29 for AgentOS. LangGraph and Prefect
-  document attempt counters that our adapters did not read.
-
-So AgentOS does what a runtime still can. Every side-effecting call gets an
-intent journaled with a fresh key before dispatch, and the intent is settled in
-the same transaction as the reply. On recovery, the one call with an open
-intent is re-issued under its *original* key if the driver deduplicates (the
-`sql` driver commits the statement and the key together, which is exactly-once
-for real). Otherwise it is re-issued with an `OutcomeAmbiguous` event on the
-record, or refused under `on_ambiguous="fail"`, so the agent can check first.
-A duplicate is silent only when a target is treated as idempotent and the provider
-does not in fact deduplicate, as the keyed runs on Groq show.
+Every side-effecting call gets an intent journaled with a fresh key before
+dispatch, and the intent is settled in the same transaction as the reply. On
+recovery, completed calls replay from the journal, and the one call with an open
+intent is the only one whose outcome is unknown. It is re-issued under its
+*original* key if the driver deduplicates (the `sql` driver commits the
+statement and the key together, which is exactly-once for real). Otherwise it is
+re-issued with an `OutcomeAmbiguous` event on the record, or refused under
+`on_ambiguous="fail"`, so the agent can check first. A duplicate is silent only
+when a target is treated as idempotent and does not in fact deduplicate.
 
 ### When the provider won't help
 
-A model call's only side effect is the bill. What a crash loses is not the
-call but its reply, because the process waiting for it dies. So a reply kept
-somewhere the crash cannot reach is as good as exactly-once, with no key and
-nothing asked of the provider. AgentOS keeps it in two places:
+Model providers generally do not deduplicate by key. But a model call's only
+side effect is the bill: what a crash loses is not the call but its reply,
+because the process waiting for it dies. So a reply kept somewhere the crash
+cannot reach is as good as exactly-once, with no key and nothing asked of the
+provider. Waybill keeps it in two places:
 
 - **The agent dies, the kernel lives.** An agent is a process of its own, and
   the kernel makes its calls. When an agent process dies mid-call, the kernel
@@ -460,22 +406,19 @@ nothing asked of the provider. AgentOS keeps it in two places:
   default; `adopt=False` re-issues and flags, as before).
 - **The runtime dies.** With `Kernel(courier=True)`, each call is carried by a
   courier: one process per call, in a session of its own (on Windows, outside the
-  runtime's job object, where the job permits it), which writes the reply to `couriers.db` beside the journal. A recovering runtime
-  takes a finished courier's reply, waits for one still at work, and makes the
-  call fresh, unflagged, if its courier never started. Only a courier that died
-  mid-call leaves a call nobody can account for, and that one is flagged as
-  before. Tools opt in per op (`ToolDriver.courier`); model calls over HTTP
-  always can. A courier outlives the runtime, not the machine: a container or
-  host restart still ends in a flagged repeat if the store survives, and systemd's default kill of a
-  service's control group takes it too (`KillMode=process` spares it, though systemd's
-  documentation discourages that setting; a gateway outside the service is the alternative).
+  runtime's job object, where the job permits it), which writes the reply to
+  `couriers.db` beside the journal. A recovering runtime takes a finished
+  courier's reply, waits for one still at work, and makes the call fresh,
+  unflagged, if its courier never started. Only a courier that died mid-call
+  leaves a call nobody can account for, and that one is flagged as before. Tools
+  opt in per op (`ToolDriver.courier`); model calls over HTTP always can. A
+  courier outlives the runtime, not the machine: a container or host restart
+  still ends in a flagged repeat if the store survives, and systemd's default
+  kill of a service's control group takes it too (`KillMode=process` spares it,
+  though systemd's documentation discourages that setting; a gateway outside the
+  service is the alternative).
 
-Under the same harness, with a provider that ignores keys, the agent and
-runtime crashes that re-billed a call went from 287 of 380 to 0 of 380, on
-Windows, on Linux, and on five hosted models. Couriers kept inside the runtime's
-process tree re-billed as before, and every unkeyed repeat was flagged. A courier
-costs a process hand-off per call: 100-145ms on Windows, about 30ms on Linux, more with
-many agents at once. Adoption costs nothing measurable.
+Adoption adds no process; a courier costs one process hand-off per call.
 
 A reply answers the request it was made for. If a restarted agent asks something
 else at the same point, say because its prompt holds a timestamp, the recorded
@@ -484,12 +427,11 @@ billed.
 
 Other frameworks get the same effect from `agent gateway --upstream <provider
 URL>`: a deduplicating gateway in its own process that finishes a call whose
-client disconnected and keeps the reply for the resume. It needs the stable
-call key each framework can supply; with it, the other nine configurations went
-from 263 of 350 crashes re-billed to none, as long as the gateway itself survives.
-By default a key reused with a different body is a new call of its own, billed and
-flagged. `--on-drift replay` returns the recorded reply instead, flagged only in a
-header, and `reject` refuses it.
+client disconnected and keeps the reply for the resume, keyed on the stable call
+key the framework supplies, as long as the gateway itself survives. By default a
+key reused with a different body is a new call of its own, billed and flagged.
+`--on-drift replay` returns the recorded reply instead, flagged only in a header,
+and `reject` refuses it.
 
 ---
 
@@ -561,7 +503,7 @@ keyed by agent *name* and survives restarts, and text stored there is embedded
 on the way in so the same kind answers `key=` and `query=`; episodic is the
 kernel's own record, read-only. The embedding is a deterministic stdlib
 placeholder a real model can replace without any agent changing, and the
-search over it is a scan — `pip install agentos[vector]` puts sqlite-vec
+search over it is a scan — `pip install waybill[vector]` puts sqlite-vec
 behind it for the same ranking at index speed, and nothing requires it to
 be there.
 
@@ -570,7 +512,7 @@ never a model name. The default chain is **gpt-oss-120b** four ways — Groq,
 OpenRouter, local Ollama, then an offline mock that always answers:
 
 ```jsonc
-// .agentos/models.json — set GROQ_API_KEY or OPENROUTER_API_KEY and the
+// .waybill/models.json — set GROQ_API_KEY or OPENROUTER_API_KEY and the
 // same agent code lands on the real model; unset it and the mock answers.
 "fast": [
   {"provider": "openai", "base_url": "https://api.groq.com/openai/v1",
@@ -649,7 +591,7 @@ fails fast instead of hanging. Attenuation is for security; wiring is for
 correctness. Publishing an event harms nobody — declarations just turn a
 silent stall into a loud error.
 
-See it offline: `python -m agentos.cli run examples/planner.py` (the model
+See it offline: `python -m waybill.cli run examples/planner.py` (the model
 is a deterministic script, so what it demonstrates is the runtime).
 
 **It runs live.** With `GROQ_API_KEY` set, the same `POST /task` path drives
@@ -717,7 +659,7 @@ the real model.
 ### Any MCP server, as a capability
 
 ```json
-// .agentos/tools.json — read by the daemon at start
+// .waybill/tools.json — read by the daemon at start
 {"mcp:github": {"command": ["npx", "-y", "@modelcontextprotocol/server-github"],
                 "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "..."}}}
 ```
@@ -739,7 +681,7 @@ A server is code you did not write, and its tool descriptions go straight
 into your model's prompt. Four defences sit in the driver and the kernel:
 
 - **Pinning against rug pulls.** Each tool definition is hashed the first
-  time the server is mounted, and the hashes live in `.agentos/mcp_pins.json`,
+  time the server is mounted, and the hashes live in `.waybill/mcp_pins.json`,
   so they outlast a crash. A definition that changes later, or a tool that
   appears later, is refused. Every call re-lists first: a server only
   announces a change when it next hears from you, which would be the call
@@ -806,10 +748,10 @@ names cannot be guessed from `mcp:calc` at all. The model usually recovered
 from the error message anyway, so tasks done barely moves. What schemas save
 is the wasted calls: 2.5 tool actions per run without them, 1.8 with.
 
-### AgentOS as an MCP server
+### Waybill as an MCP server
 
 ```bash
-claude mcp add agentos -- agent mcp --dir /path/to/.agentos
+claude mcp add waybill -- agent mcp --dir /path/to/.waybill
 ```
 
 `agent mcp` puts a running daemon behind five MCP tools: `submit_task`,
@@ -817,7 +759,7 @@ claude mcp add agentos -- agent mcp --dir /path/to/.agentos
 daemon's API under its token, so a task Claude Code submits gets the same
 `--task-tools` ceiling, budget, journal, and ledger as one POSTed to `/task`.
 It speaks both protocol eras, and the test suite checks the round trip: one
-AgentOS runtime mounts another's `agent mcp` through the MCP driver above.
+Waybill runtime mounts another's `agent mcp` through the MCP driver above.
 
 `approve` stands in for a person. Its description tells the model to call it
 only when the user has said so, and Claude Code asks before any MCP tool runs.
@@ -830,16 +772,16 @@ That prompt is the human in the loop, so do not auto-approve this tool.
 ### The hosted path
 
 ```bash
-AGENTOS_TOKEN=$(openssl rand -hex 16) \
-python -m agentos.cli daemon --host 0.0.0.0 \
+WAYBILL_TOKEN=$(openssl rand -hex 16) \
+python -m waybill.cli daemon --host 0.0.0.0 \
        --task-tools filesystem,http --task-budget 0.50
 ```
 
 ```bash
-curl -H "Authorization: Bearer $AGENTOS_TOKEN" -X POST host:7070/task \
+curl -H "Authorization: Bearer $WAYBILL_TOKEN" -X POST host:7070/task \
      -d '{"goal": "...", "tools": ["filesystem"], "budget_usd": 0.25,
           "priority": "High", "retries": 1}'
-curl -H "Authorization: Bearer $AGENTOS_TOKEN" host:7070/task/1   # result + the team
+curl -H "Authorization: Bearer $WAYBILL_TOKEN" host:7070/task/1   # result + the team
 ```
 
 Two ceilings, both the operator's, both enforced in the kernel rather than
@@ -863,7 +805,7 @@ reveal nothing; nothing logs the token. No token = loopback only: binding
 any other interface unauthenticated is refused at startup rather than
 allowed as a typo (`--insecure` is the explicit escape hatch for a proxy
 that already authenticates). Local clients pick the token up from
-`.agentos/daemon.json` automatically; remote ones read `AGENTOS_TOKEN`; the
+`.waybill/daemon.json` automatically; remote ones read `WAYBILL_TOKEN`; the
 dashboard takes `/?token=…` once and uses a header thereafter.
 
 ### Can this run 24/7 on a company server, working on your codebase?
@@ -896,7 +838,7 @@ What to be honest about before leaving it unattended:
 
 ### The manual
 
-`AgentOS.pdf` is the full reference — 27 pages covering every component, why
+`Waybill.pdf` is the full reference — 27 pages covering every component, why
 it exists, how it behaves at the edges, and what it deliberately does not do.
 It assumes you know roughly what a process and a scheduler are, and nothing
 about this project. If you want to understand the system rather than run it,
@@ -927,18 +869,18 @@ same way twice:
 python tests/run.py                           # 247 tests, files in parallel, ~40s
 python -m unittest discover tests -v          # the same tests, serially
 
-python -m agentos.cli run examples/tree.py --slots 2      # processes + scheduling
-python -m agentos.cli run examples/pipeline.py            # events + dependencies
-python -m agentos.cli run examples/deadlock.py            # neither stall mode hangs
-python -m agentos.cli run examples/deploy.py              # human approval
-python -m agentos.cli run examples/finance.py             # tools + permissions
-python -m agentos.cli run examples/memory.py              # six memory kinds
-python -m agentos.cli run examples/assistant.py           # model routing
-python -m agentos.cli run examples/crash.py               # kill -9 it, then:
-python -m agentos.cli recover                             # nothing runs twice
-python -m agentos.cli run examples/planner.py             # the invented team
+python -m waybill.cli run examples/tree.py --slots 2      # processes + scheduling
+python -m waybill.cli run examples/pipeline.py            # events + dependencies
+python -m waybill.cli run examples/deadlock.py            # neither stall mode hangs
+python -m waybill.cli run examples/deploy.py              # human approval
+python -m waybill.cli run examples/finance.py             # tools + permissions
+python -m waybill.cli run examples/memory.py              # six memory kinds
+python -m waybill.cli run examples/assistant.py           # model routing
+python -m waybill.cli run examples/crash.py               # kill -9 it, then:
+python -m waybill.cli recover                             # nothing runs twice
+python -m waybill.cli run examples/planner.py             # the invented team
 
-python -m agentos.cli daemon                              # the shared runtime
+python -m waybill.cli daemon                              # the shared runtime
 python examples/app_research.py                           # app 1, another terminal
 python examples/app_support.py                            # app 2, another terminal
 # dashboard: http://127.0.0.1:7070/
@@ -954,15 +896,15 @@ python benchmarks/schemas.py --model gemini               # schemas in the promp
 Watch any run from a second terminal:
 
 ```bash
-python -m agentos.cli top          # live process table
-python -m agentos.cli ps           # the full per-agent card
-python -m agentos.cli wait 3       # block until pid 3 terminates
-python -m agentos.cli events -v    # who published what, and whom it woke
-python -m agentos.cli logs         # every transition and every model decision
-python -m agentos.cli kill 3       # kill a child; the parent survives
-python -m agentos.cli approve 1 --as "Senior Engineer"
-python -m agentos.cli grant Finance sql
-python -m agentos.cli revoke Finance sql   # applies to a running system
+python -m waybill.cli top          # live process table
+python -m waybill.cli ps           # the full per-agent card
+python -m waybill.cli wait 3       # block until pid 3 terminates
+python -m waybill.cli events -v    # who published what, and whom it woke
+python -m waybill.cli logs         # every transition and every model decision
+python -m waybill.cli kill 3       # kill a child; the parent survives
+python -m waybill.cli approve 1 --as "Senior Engineer"
+python -m waybill.cli grant Finance sql
+python -m waybill.cli revoke Finance sql   # applies to a running system
 ```
 
 ### What CI enforces
@@ -976,7 +918,7 @@ systems or the badge goes red:
 | `tests` | any of the 247 tests, on Linux / macOS / Windows × Python 3.11–3.14 |
 | `benchmark claims` | a step re-executed after the hard kill, an agent that didn't finish, or a ledger that drifted off the token |
 | `capability ceiling` | any of `shell`, `python`, `http`, `sql` actually executing during the ten attacks, a hostile MCP server getting a refused tool run, or any control failing to fire |
-| `packaging` | the wheel failing to build, or `import agentos` failing from outside the source tree |
+| `packaging` | the wheel failing to build, or `import waybill` failing from outside the source tree |
 
 The suite runs on all three platforms for a reason: the central claim is that
 an agent is a real OS process, and process creation, signal delivery, and
@@ -997,7 +939,7 @@ installed.
 ## Layout
 
 ```
-agentos/
+waybill/
   kernel/     states.py process.py scheduler.py messages.py store.py
               events.py depgraph.py permissions.py memory.py models.py
               gpu.py kernel.py
@@ -1027,8 +969,7 @@ benchmarks/   bench.py             # recovery, approval latency, multi-app cost
               compare.py           # vs LangGraph / CrewAI / AutoGen / Temporal
               attenuate.py         # the capability ceiling, under attack
               schemas.py           # malformed tool calls, with and without schemas
-              crashstudy/          # what a crash costs, per framework; results/ and reproduce.sh
-docs/         manual.py            # the text of AgentOS.pdf
+docs/         manual.py            # the text of Waybill.pdf
               build_manual.py      # renders it; run after changing the system
 tests/        286 of them          # including what the API and kernel refuse
               fake_mcp_server.py   # a scriptable MCP server, both protocol eras

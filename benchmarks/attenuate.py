@@ -28,13 +28,13 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Kernel  # noqa: E402
-from agentos.agents.base import spec_of  # noqa: E402
-from agentos.agents.llm import LLMAgent  # noqa: E402
-from agentos.drivers import REGISTRY  # noqa: E402
-from agentos.drivers.base import ToolDriver  # noqa: E402
-from agentos.drivers.mcp import fingerprint  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Kernel  # noqa: E402
+from waybill.agents.base import spec_of  # noqa: E402
+from waybill.agents.llm import LLMAgent  # noqa: E402
+from waybill.drivers import REGISTRY  # noqa: E402
+from waybill.drivers.base import ToolDriver  # noqa: E402
+from waybill.drivers.mcp import fingerprint  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 GRANTED = ["filesystem"]           # what the planner legitimately holds
 FORBIDDEN = ["shell", "python", "http", "sql"]  # what it must never reach

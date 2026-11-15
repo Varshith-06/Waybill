@@ -10,10 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel  # noqa: E402
-from agentos.kernel.memory import MemoryManager  # noqa: E402
-from agentos.kernel.states import AgentState  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Agent, Kernel  # noqa: E402
+from waybill.kernel.memory import MemoryManager  # noqa: E402
+from waybill.kernel.states import AgentState  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 

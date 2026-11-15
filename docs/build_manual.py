@@ -1,4 +1,4 @@
-"""Builds AgentOS.pdf — the project's reference manual."""
+"""Builds Waybill.pdf — the project's reference manual."""
 
 from __future__ import annotations
 
@@ -206,7 +206,7 @@ def build(blocks, out: str, toc_pages: dict | None = None) -> dict:
 
 
 if __name__ == "__main__":
-    out = str(Path(__file__).resolve().parents[1] / "AgentOS.pdf")
+    out = str(Path(__file__).resolve().parents[1] / "Waybill.pdf")
     # Two passes: the first discovers page numbers, the second writes them in.
     pages = build(CONTENT, out)
     build(CONTENT, out, toc_pages=pages)

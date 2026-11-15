@@ -10,11 +10,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel  # noqa: E402
-from agentos.kernel.messages import NotSerializable  # noqa: E402
-from agentos.kernel.process import ProcessTable  # noqa: E402
-from agentos.kernel.states import AgentState, InvalidTransition  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Agent, Kernel  # noqa: E402
+from waybill.kernel.messages import NotSerializable  # noqa: E402
+from waybill.kernel.process import ProcessTable  # noqa: E402
+from waybill.kernel.states import AgentState, InvalidTransition  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 from tests._timing import LIMIT, STARTUP  # noqa: E402
 
@@ -217,7 +217,7 @@ class KernelTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_agent_context_exposes_no_kernel_handle(self):
         """An agent must not be able to reach the kernel or another agent."""
-        from agentos.runtime.executor import Context
+        from waybill.runtime.executor import Context
 
         surface = {a for a in dir(Context) if not a.startswith("_")}
         self.assertEqual(

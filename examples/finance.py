@@ -1,8 +1,8 @@
 """Capability-based tool access: `sql` granted, `shell` refused.
 
-    python -m agentos.cli run examples/finance.py
-    python -m agentos.cli logs           # the denial is in there
-    python -m agentos.cli revoke Finance sql    # then run it again
+    python -m waybill.cli run examples/finance.py
+    python -m waybill.cli logs           # the denial is in there
+    python -m waybill.cli revoke Finance sql    # then run it again
 """
 
 from __future__ import annotations
@@ -10,9 +10,9 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from agentos import Agent, Kernel, KernelError, Permissions
+from waybill import Agent, Kernel, KernelError, Permissions
 
-PERMISSIONS = Path(".agentos/permissions.json")
+PERMISSIONS = Path(".waybill/permissions.json")
 
 
 class Finance(Agent):
@@ -49,11 +49,11 @@ async def main(slots: int = 4, policy: str = "fifo") -> int:
         Permissions(path=PERMISSIONS).grant("Finance", "sql")
 
     kernel = Kernel(
-        policy=policy, slots=slots, tools={"sql": {"db": ".agentos/finance.db"}}
+        policy=policy, slots=slots, tools={"sql": {"db": ".waybill/finance.db"}}
     )
     result = await kernel.run_until_done(Finance())
     print(f"\nFinance returned: {result}")
-    print("the denial is in the audit log: python -m agentos.cli logs")
+    print("the denial is in the audit log: python -m waybill.cli logs")
     return 0
 
 

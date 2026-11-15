@@ -1,14 +1,14 @@
 """The event-driven pipeline, plus a wait on a dependency set.
 
-    python -m agentos.cli run examples/pipeline.py
-    python -m agentos.cli events -v      # the timeline
+    python -m waybill.cli run examples/pipeline.py
+    python -m waybill.cli events -v      # the timeline
 """
 
 from __future__ import annotations
 
 import asyncio
 
-from agentos import Agent, Kernel
+from waybill import Agent, Kernel
 
 
 class Research(Agent):

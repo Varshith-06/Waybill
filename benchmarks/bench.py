@@ -12,11 +12,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel, RuntimeClient  # noqa: E402
-from agentos.kernel.memory import MemoryManager  # noqa: E402
-from agentos.kernel.states import AgentState  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
-from agentos.runtime.daemon import Daemon  # noqa: E402
+from waybill import Agent, Kernel, RuntimeClient  # noqa: E402
+from waybill.kernel.memory import MemoryManager  # noqa: E402
+from waybill.kernel.states import AgentState  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
+from waybill.runtime.daemon import Daemon  # noqa: E402
 
 TICK = 0.01
 MOCK = {"classes": {"fast": [
@@ -181,7 +181,7 @@ def row(label: str, value, note: str = "") -> None:
 
 
 async def main(check: bool = False) -> int:
-    print("AgentOS benchmark (offline, mock models, tick=10ms)\n")
+    print("Waybill benchmark (offline, mock models, tick=10ms)\n")
 
     r = await bench_recovery()
     print("1. recovery after a hard kill")

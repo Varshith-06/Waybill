@@ -1,11 +1,11 @@
 """The first LLM call, and the proof that model choice is runtime config.
 
-    python -m agentos.cli run examples/assistant.py
-    python -m agentos.cli ps                 # the cost, while it runs
+    python -m waybill.cli run examples/assistant.py
+    python -m waybill.cli ps                 # the cost, while it runs
 
 The `fast` chain is seeded below: a frontier model if ANTHROPIC_API_KEY is
 set, else a local server on :11434, else the offline mock. Editing
-.agentos/models.json changes which one runs; the agent code does not.
+.waybill/models.json changes which one runs; the agent code does not.
 """
 
 from __future__ import annotations
@@ -14,10 +14,10 @@ import asyncio
 import json
 from pathlib import Path
 
-from agentos import Agent, Kernel
-from agentos.kernel.models import DEFAULT_MODELS_CONFIG as DEFAULT_CONFIG
+from waybill import Agent, Kernel
+from waybill.kernel.models import DEFAULT_MODELS_CONFIG as DEFAULT_CONFIG
 
-MODELS = Path(".agentos/models.json")
+MODELS = Path(".waybill/models.json")
 
 
 class Assistant(Agent):

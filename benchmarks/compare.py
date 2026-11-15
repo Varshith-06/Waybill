@@ -1,4 +1,4 @@
-"""AgentOS against LangGraph, CrewAI Flows, AutoGen and Temporal.
+"""Waybill against LangGraph, CrewAI Flows, AutoGen and Temporal.
 
     python benchmarks/compare.py
 
@@ -28,15 +28,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agentos import Agent, Kernel  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Agent, Kernel  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 CALLS = 6  # billable operations per recovery run
 KILL_AFTER = 3  # kill once this many have landed
 OP_DELAY = 0.08  # seconds each billable operation takes
 STEPS = 30  # durable steps for the overhead measurement
 REAL_WORK = 0.6  # stand-in for what one real model call costs
-TICK = 0.005  # AgentOS scheduler tick
+TICK = 0.005  # Waybill scheduler tick
 APPS = 3  # independent applications, for the multi-app cost axis
 PER_APP = 5  # agents each
 APP_CALLS = 2  # billed model calls per agent
@@ -223,7 +223,7 @@ def _crewai_flow(tally: str, db: str, n: int, delay: float):
     from crewai.flow.persistence.sqlite import SQLiteFlowPersistence
 
     class S(BaseModel):
-        id: str = "agentos-compare-flow"
+        id: str = "waybill-compare-flow"
         done: int = 0
 
     def make(i: int):
@@ -251,7 +251,7 @@ async def _autogen_run(tally: str, statefile: str, n: int, delay: float,
 
 def _child(kind: str, rundir: str, tally: str, resume: bool) -> int:
     ckpt = os.path.join(rundir, "ckpt.db")
-    if kind == "agentos":
+    if kind == "waybill":
         k = _kernel(rundir, tally, recover=resume)
         if not resume:
             k.spawn(BillingAgent(calls=CALLS, delay=OP_DELAY))
@@ -365,7 +365,7 @@ def bench_recovery_temporal() -> dict:
     return asyncio.run(go())
 
 
-async def steps_agentos(delay: float, n: int = STEPS, tick: float = TICK) -> float:
+async def steps_waybill(delay: float, n: int = STEPS, tick: float = TICK) -> float:
     tmp = tempfile.mkdtemp()
     tally = os.path.join(tmp, "tally.db")
     tally_init(tally)
@@ -433,13 +433,13 @@ def steps_temporal(delay: float) -> float:
     return asyncio.run(go())
 
 
-# Not really a race: AgentOS has one ledger every application submits to,
+# Not really a race: Waybill has one ledger every application submits to,
 # while a library leaves the adding-up to whoever remembered.
 
-def load_agentos() -> tuple[float, int, bool]:
+def load_waybill() -> tuple[float, int, bool]:
     """Every app submits to one daemon; the kernel's ledger is the answer."""
-    from agentos.runtime.daemon import Daemon
-    from agentos import RuntimeClient
+    from waybill.runtime.daemon import Daemon
+    from waybill import RuntimeClient
 
     async def go() -> tuple[float, int, bool]:
         tmp = tempfile.mkdtemp()
@@ -508,8 +508,8 @@ def load_crewai() -> tuple[float, int, bool]:
         return _load_library(one_app)
 
 
-async def hitl_agentos(rounds: int = 5) -> tuple[float, float]:
-    from agentos.kernel.states import AgentState
+async def hitl_waybill(rounds: int = 5) -> tuple[float, float]:
+    from waybill.kernel.states import AgentState
     lat = []
     for _ in range(rounds):
         tmp = tempfile.mkdtemp()
@@ -593,7 +593,7 @@ def _row(label, *cells) -> None:
 
 def main() -> int:
     present = [k for k, v in HAVE.items() if v]
-    print("AgentOS vs the field — identical workloads, real kills, shared tally")
+    print("Waybill vs the field — identical workloads, real kills, shared tally")
     print(f"comparators present: {', '.join(present) if present else 'none'}")
     missing = [k for k, v in HAVE.items() if not v]
     if missing:
@@ -605,7 +605,7 @@ def main() -> int:
     print(f"1. RECOVERY — billable calls REPEATED after a hard kill"
           f" ({CALLS} calls, killed after {KILL_AFTER})")
     _row("framework", "ran before", "total ran", "repeated", "recovery")
-    plan = [("agentos", "agentos", True)]
+    plan = [("waybill", "waybill", True)]
     if HAVE["langgraph"]:
         plan += [("langgraph", "langgraph", True),
                  ("langgraph (per-node)", "langgraph-nodes", True)]
@@ -628,7 +628,7 @@ def main() -> int:
     # Warm each framework first, so import and first-compile cost land outside
     # the timers.
     print(f"2. OVERHEAD — one durable step, no real work ({STEPS} steps)")
-    asyncio.run(steps_agentos(0.0, n=1))
+    asyncio.run(steps_waybill(0.0, n=1))
     if HAVE["langgraph"]:
         steps_langgraph(0.0, n=1)
     if HAVE["crewai"]:
@@ -636,8 +636,8 @@ def main() -> int:
     if HAVE["autogen"]:
         steps_autogen(0.0, n=1)
     _row("framework", "wall", "per step")
-    a = asyncio.run(steps_agentos(0.0))
-    _row("agentos", f"{a:.2f}s", f"{a/STEPS*1000:.1f}ms")
+    a = asyncio.run(steps_waybill(0.0))
+    _row("waybill", f"{a:.2f}s", f"{a/STEPS*1000:.1f}ms")
     if HAVE["langgraph"]:
         v = steps_langgraph(0.0)
         _row("langgraph", f"{v:.2f}s", f"{v/STEPS*1000:.1f}ms")
@@ -656,8 +656,8 @@ def main() -> int:
           f" the total")
     _row("framework", "wall", "vs floor")
     floor = STEPS * REAL_WORK
-    ar = asyncio.run(steps_agentos(REAL_WORK))
-    _row("agentos", f"{ar:.2f}s", f"+{(ar-floor)/floor*100:.1f}%")
+    ar = asyncio.run(steps_waybill(REAL_WORK))
+    _row("waybill", f"{ar:.2f}s", f"+{(ar-floor)/floor*100:.1f}%")
     if HAVE["langgraph"]:
         v = steps_langgraph(REAL_WORK)
         _row("langgraph", f"{v:.2f}s", f"+{(v-floor)/floor*100:.1f}%")
@@ -675,8 +675,8 @@ def main() -> int:
           f"\n    {PER_APP} agents each, {APP_CALLS} billed calls per agent:"
           f" does one ledger see them all?")
     _row("framework", "wall", "calls seen", "ledger")
-    a_wall, a_seen, a_exact = load_agentos()
-    _row("agentos", f"{a_wall:.2f}s", f"{a_seen}/{APPS*PER_APP*APP_CALLS}",
+    a_wall, a_seen, a_exact = load_waybill()
+    _row("waybill", f"{a_wall:.2f}s", f"{a_seen}/{APPS*PER_APP*APP_CALLS}",
          "exact" if a_exact else "MISMATCH")
     if HAVE["langgraph"]:
         w, seen, exact = load_langgraph()
@@ -686,14 +686,14 @@ def main() -> int:
         w, seen, exact = load_crewai()
         _row("crewai (flow)", f"{w:.2f}s", f"{seen}/{APPS*PER_APP*APP_CALLS}",
              "per-app only" if exact else "MISMATCH")
-    print("   AgentOS bills through one kernel, so one ledger covers every")
+    print("   Waybill bills through one kernel, so one ledger covers every")
     print("   application. The others have no shared runtime to account in:")
     print("   each app carries its own state, and totals are the caller's job.")
 
     print("\n3. HUMAN-IN-THE-LOOP — approve -> the agent has finished")
     _row("framework", "median", "worst")
-    m, w = asyncio.run(hitl_agentos())
-    _row("agentos", f"{m:.1f}ms", f"{w:.1f}ms")
+    m, w = asyncio.run(hitl_waybill())
+    _row("waybill", f"{m:.1f}ms", f"{w:.1f}ms")
     if HAVE["langgraph"]:
         m, w = hitl_langgraph()
         _row("langgraph", f"{m:.1f}ms", f"{w:.1f}ms")

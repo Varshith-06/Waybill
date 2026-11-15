@@ -1,13 +1,13 @@
 """Two agents waiting on each other. The kernel must say so, not hang.
 
-    python -m agentos.cli run examples/deadlock.py
+    python -m waybill.cli run examples/deadlock.py
 """
 
 from __future__ import annotations
 
 import asyncio
 
-from agentos import Agent, Kernel, KernelError
+from waybill import Agent, Kernel, KernelError
 
 
 class Stubborn(Agent):

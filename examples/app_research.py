@@ -1,9 +1,9 @@
 """Application #1: a thin client that owns no runtime.
 
-    python -m agentos.cli daemon        # terminal 1, once
+    python -m waybill.cli daemon        # terminal 1, once
     python examples/app_research.py     # terminal 2 (this file)
     python examples/app_support.py      # terminal 3
-    python -m agentos.cli ps            # both apps' agents, one table
+    python -m waybill.cli ps            # both apps' agents, one table
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo-checkout runs
 
-from agentos import Agent, RuntimeClient  # noqa: E402
+from waybill import Agent, RuntimeClient  # noqa: E402
 
 
 class ResearchJob(Agent):

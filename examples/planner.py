@@ -1,8 +1,8 @@
 """A task arrives as a sentence; the team is invented on the spot.
 
-    python -m agentos.cli run examples/planner.py
-    python -m agentos.cli ps       # the invented team and its permissions
-    python -m agentos.cli logs     # every delegation and denial
+    python -m waybill.cli run examples/planner.py
+    python -m waybill.cli ps       # the invented team and its permissions
+    python -m waybill.cli logs     # every delegation and denial
 
 Offline: the model is a scripted mock, so this demonstrates the runtime and
 not a model's cleverness. Point the `fast` class at a real one and the same
@@ -16,8 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Kernel  # noqa: E402
-from agentos.agents.llm import LLMAgent  # noqa: E402
+from waybill import Kernel  # noqa: E402
+from waybill.agents.llm import LLMAgent  # noqa: E402
 
 # The ceiling for the whole task: nothing in the tree can exceed this.
 ALLOWED_TOOLS = ["filesystem"]
@@ -69,7 +69,7 @@ MODELS = {"classes": {
 
 
 async def main(slots: int = 4, policy: str = "fifo") -> int:
-    from agentos.agents.base import spec_of
+    from waybill.agents.base import spec_of
 
     root = Path(__file__).resolve().parent / "_planner_out"
     root.mkdir(exist_ok=True)

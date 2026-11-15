@@ -1,4 +1,4 @@
-"""AgentOS as an MCP server: `agent mcp` driven over stdio, as Claude Code would."""
+"""Waybill as an MCP server: `agent mcp` driven over stdio, as Claude Code would."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
-from agentos.runtime.daemon import Daemon  # noqa: E402
+from waybill import Agent  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
+from waybill.runtime.daemon import Daemon  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 
@@ -42,7 +42,7 @@ class Ledger(Agent):
     """In another runtime: asks this one, over MCP, what it has spent."""
 
     async def run(self, ctx):
-        return await ctx.request_tool("mcp:agentos", "ledger")
+        return await ctx.request_tool("mcp:waybill", "ledger")
 
 
 class McpServerTest(unittest.IsolatedAsyncioTestCase):
@@ -65,7 +65,7 @@ class McpServerTest(unittest.IsolatedAsyncioTestCase):
         self.task = asyncio.create_task(self.daemon.start())
         await asyncio.sleep(0.15)
         self.bridge = subprocess.Popen(
-            [sys.executable, "-X", "utf8", "-m", "agentos.cli", "--dir", str(self.dir), "mcp"],
+            [sys.executable, "-X", "utf8", "-m", "waybill.cli", "--dir", str(self.dir), "mcp"],
             cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
             encoding="utf-8",
         )
@@ -102,7 +102,7 @@ class McpServerTest(unittest.IsolatedAsyncioTestCase):
                                              "capabilities": {},
                                              "clientInfo": {"name": "test", "version": "0"}})
         self.assertEqual(init["result"]["protocolVersion"], "2025-06-18")
-        self.assertEqual(init["result"]["serverInfo"]["name"], "agentos")
+        self.assertEqual(init["result"]["serverInfo"]["name"], "waybill")
         await self.rpc("notifications/initialized", notify=True)
 
         listed = await self.rpc("tools/list")
@@ -155,7 +155,7 @@ class McpServerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(out["result"]["resultType"], "complete")
         self.assertFalse(out["result"]["isError"], out)
         self.assertEqual(out["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"],
-                         "agentos")
+                         "waybill")
 
     async def test_a_version_we_do_not_speak_is_answered_with_the_ones_we_do(self):
         out = await self.rpc("tools/list", self.meta(version="2099-01-01"))
@@ -164,21 +164,21 @@ class McpServerTest(unittest.IsolatedAsyncioTestCase):
         out = await self.rpc("tools/list", self.meta(capabilities=False))
         self.assertEqual(out["error"]["code"], -32602)
 
-    async def test_another_agentos_mounts_this_one_as_an_mcp_server(self):
+    async def test_another_waybill_mounts_this_one_as_an_mcp_server(self):
         """Both directions at once: a runtime's MCP driver talking to `agent mcp`."""
-        from agentos import Kernel
+        from waybill import Kernel
 
         other = tempfile.TemporaryDirectory()
         self.addCleanup(other.cleanup)
         store = Store(Path(other.name) / "rt")
         self.addCleanup(store.close)
-        bridge = [sys.executable, "-X", "utf8", "-m", "agentos.cli",
+        bridge = [sys.executable, "-X", "utf8", "-m", "waybill.cli",
                   "--dir", str(self.dir), "mcp"]
-        k = Kernel(store=store, tick=0.01, permissions={"*": ["mcp:agentos"]},
-                   tools={"mcp:agentos": {"command": bridge, "cwd": str(ROOT)}})
+        k = Kernel(store=store, tick=0.01, permissions={"*": ["mcp:waybill"]},
+                   tools={"mcp:waybill": {"command": bridge, "cwd": str(ROOT)}})
         out = await asyncio.wait_for(k.run_until_done(Ledger()), LIMIT)
         self.assertIn("total_usd", out)
-        self.assertTrue(k._drivers["mcp:agentos"].modern, "they agreed on 2026-07-28")
+        self.assertTrue(k._drivers["mcp:waybill"].modern, "they agreed on 2026-07-28")
 
     async def test_a_capability_the_daemon_does_not_allow_is_refused(self):
         out = await self.call("submit_task", goal="anything", tools=["shell"])

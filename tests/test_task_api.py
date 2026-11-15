@@ -13,9 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import RuntimeClient  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
-from agentos.runtime.daemon import Daemon  # noqa: E402
+from waybill import RuntimeClient  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
+from waybill.runtime.daemon import Daemon  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 
@@ -178,7 +178,7 @@ class TaskApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("priority", body["error"])
 
     async def test_submit_accepts_a_grant(self):
-        from agentos.agents.llm import LLMAgent
+        from waybill.agents.llm import LLMAgent
 
         pid = await asyncio.to_thread(
             self.client.submit,
@@ -188,8 +188,8 @@ class TaskApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row["permissions"], ["filesystem"])
 
     async def test_a_malformed_grant_is_refused(self):
-        from agentos.agents.base import spec_of
-        from agentos.agents.llm import LLMAgent
+        from waybill.agents.base import spec_of
+        from waybill.agents.llm import LLMAgent
 
         code, _ = await asyncio.to_thread(
             self.post, "/agents",

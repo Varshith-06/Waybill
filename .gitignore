@@ -1,5 +1,5 @@
 # Runtime state: the live process table and control queue (see kernel/store.py)
-.agentos/
+.waybill/
 
 # What the examples write when they run (examples/planner.py sandboxes here)
 examples/_planner_out/
@@ -20,10 +20,6 @@ graphify-out/
 # Machine-local tooling config
 .claude/settings.local.json
 
-# Private notes: names, contacts, and unpublished paper strategy. This repo
-# is public, and an anonymized submission cannot outrun a public draft.
-agentos-paper-playbook.md
-paper/
 
 # Editors / OS
 .vscode/

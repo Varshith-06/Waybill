@@ -1,8 +1,8 @@
 """Human approval as a first-class kernel object.
 
-    python -m agentos.cli run examples/deploy.py
-    python -m agentos.cli approvals                          # second terminal
-    python -m agentos.cli approve 1 --as "Senior Engineer"
+    python -m waybill.cli run examples/deploy.py
+    python -m waybill.cli approvals                          # second terminal
+    python -m waybill.cli approve 1 --as "Senior Engineer"
 
 The wrong role is refused, and the approval is durable: kill this process
 while it is blocked and the next run re-attaches instead of asking twice.
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 
-from agentos import Agent, Kernel
+from waybill import Agent, Kernel
 
 
 class Deployer(Agent):
@@ -35,8 +35,8 @@ class Deployer(Agent):
 async def main(slots: int = 4, policy: str = "fifo") -> int:
     kernel = Kernel(policy=policy, slots=slots)
     print("The Deployer will block on a human. From another terminal:")
-    print('  python -m agentos.cli ps')
-    print('  python -m agentos.cli approve 1 --as "Senior Engineer"')
+    print('  python -m waybill.cli ps')
+    print('  python -m waybill.cli approve 1 --as "Senior Engineer"')
     print()
 
     result = await kernel.run_until_done(Deployer())

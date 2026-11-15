@@ -1,10 +1,10 @@
 """Crash recovery: three workers, five slow steps, every step journaled.
 
-    python -m agentos.cli run examples/crash.py   # note the os_pid
+    python -m waybill.cli run examples/crash.py   # note the os_pid
     kill -9 <os_pid>                              # or taskkill /F /PID
-    python -m agentos.cli recover
+    python -m waybill.cli recover
 
-Every (worker, step) pair appears in .agentos/crash_log.txt exactly once:
+Every (worker, step) pair appears in .waybill/crash_log.txt exactly once:
 replayed steps return their recorded results instead of running again.
 """
 
@@ -14,10 +14,10 @@ import asyncio
 import os
 from pathlib import Path
 
-from agentos import Agent, Kernel, Permissions
+from waybill import Agent, Kernel, Permissions
 
-PERMISSIONS = Path(".agentos/permissions.json")
-CRASH_LOG = Path(".agentos/crash_log.txt")
+PERMISSIONS = Path(".waybill/permissions.json")
+CRASH_LOG = Path(".waybill/crash_log.txt")
 
 
 class Worker(Agent):
@@ -47,7 +47,7 @@ async def main(slots: int = 4, policy: str = "fifo") -> int:
         kernel.spawn(Worker(tag=tag))
 
     print(f"3 workers x 5 slow steps. os_pid={os.getpid()}")
-    print("kill this process mid-run, then: python -m agentos.cli recover\n")
+    print("kill this process mid-run, then: python -m waybill.cli recover\n")
     await kernel.run()
 
     lines = CRASH_LOG.read_text().splitlines() if CRASH_LOG.exists() else []

@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from temporalio import activity, workflow
 
-TASK_QUEUE = "agentos-compare"
+TASK_QUEUE = "waybill-compare"
 
 
 def _tally(i: int) -> None:

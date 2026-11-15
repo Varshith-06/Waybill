@@ -20,9 +20,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel  # noqa: E402
-from agentos.kernel.scheduler import POLICIES  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Agent, Kernel  # noqa: E402
+from waybill.kernel.scheduler import POLICIES  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 TICK = 0.01
 STEP = 0.02          # one unit of agent work
@@ -154,7 +154,7 @@ def table(title: str, subtitle: str, columns: list[str], rows: dict) -> None:
 
 async def main() -> int:
     assert set(POLICY_ORDER) == set(POLICIES), "a policy was added but not benchmarked"
-    print("AgentOS scheduling policies (offline, tick=10ms, "
+    print("Waybill scheduling policies (offline, tick=10ms, "
           f"step={int(STEP * 1000)}ms)")
 
     independent = {p: await bench_independent(p) for p in POLICY_ORDER}

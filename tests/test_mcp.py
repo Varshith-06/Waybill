@@ -11,12 +11,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel, KernelError  # noqa: E402
-from agentos.agents.llm import LLMAgent  # noqa: E402
-from agentos.drivers.mcp import fingerprint, poisoning, shadowing  # noqa: E402
-from agentos.kernel.memory import MemoryManager  # noqa: E402
-from agentos.kernel.states import AgentState  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Agent, Kernel, KernelError  # noqa: E402
+from waybill.agents.llm import LLMAgent  # noqa: E402
+from waybill.drivers.mcp import fingerprint, poisoning, shadowing  # noqa: E402
+from waybill.kernel.memory import MemoryManager  # noqa: E402
+from waybill.kernel.states import AgentState  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 
@@ -368,7 +368,7 @@ class UnitTest(unittest.TestCase):
         self.assertTrue(poisoning(deep))
 
     def test_a_tool_call_written_as_capability_dot_op_is_read_as_one(self):
-        from agentos.agents.llm import _as_tool_call
+        from waybill.agents.llm import _as_tool_call
         held = ["filesystem", "mcp:calc"]
         self.assertEqual(
             _as_tool_call({"action": "mcp:calc.add_numbers", "params": {"x": 1}}, held),

@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agentos import Agent  # noqa: E402
+from waybill import Agent  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 
@@ -31,8 +31,8 @@ class Napper(Agent):
 KERNEL = textwrap.dedent("""
     import asyncio, sys
     sys.path.insert(0, {root!r})
-    from agentos import Kernel
-    from agentos.kernel.store import Store
+    from waybill import Kernel
+    from waybill.kernel.store import Store
     from tests.test_orphans import Napper
     k = Kernel(store=Store({store!r}), tick=0.01)
     k.spawn(Napper(pidfile={pidfile!r}))

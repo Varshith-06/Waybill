@@ -1,7 +1,7 @@
 """Customer support: events in, routed work out.
 
-    python -m agentos.cli run examples/customer_support.py
-    python -m agentos.cli events -v      # the timeline
+    python -m waybill.cli run examples/customer_support.py
+    python -m waybill.cli events -v      # the timeline
 """
 
 from __future__ import annotations
@@ -10,10 +10,10 @@ import asyncio
 import json
 from pathlib import Path
 
-from agentos import Agent, Kernel
-from agentos.kernel.models import DEFAULT_MODELS_CONFIG
+from waybill import Agent, Kernel
+from waybill.kernel.models import DEFAULT_MODELS_CONFIG
 
-MODELS = Path(".agentos/models.json")
+MODELS = Path(".waybill/models.json")
 
 TICKETS = [
     "I was double-charged on my last invoice",

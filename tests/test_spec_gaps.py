@@ -10,12 +10,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel  # noqa: E402
-from agentos.drivers.base import ToolDriver, Transient  # noqa: E402
-from agentos.kernel import gpu  # noqa: E402
-from agentos.kernel.models import ModelManager  # noqa: E402
-from agentos.kernel.states import AgentState  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Agent, Kernel  # noqa: E402
+from waybill.drivers.base import ToolDriver, Transient  # noqa: E402
+from waybill.kernel import gpu  # noqa: E402
+from waybill.kernel.models import ModelManager  # noqa: E402
+from waybill.kernel.states import AgentState  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 
@@ -99,7 +99,7 @@ class ProcessCardTest(Base):
         self.assertEqual(k.table.get(pid).row()["model"], "mock-fast")
 
     async def test_row_stays_serializable(self):
-        from agentos.kernel.messages import assert_serializable
+        from waybill.kernel.messages import assert_serializable
         k = self.kernel(permissions={"*": ["sql"]})
         pid = k.spawn(Idle())
         assert_serializable("row", k.table.get(pid).row())
@@ -279,7 +279,7 @@ class UsageAccountingTest(Base):
         self.assertTrue(summary is None or "utilization" in summary)
 
     async def test_snapshot_carries_gpu_and_stays_serializable(self):
-        from agentos.kernel.messages import assert_serializable
+        from waybill.kernel.messages import assert_serializable
         snap = self.kernel().snapshot()
         self.assertIn("gpu", snap)
         assert_serializable("snapshot", snap)

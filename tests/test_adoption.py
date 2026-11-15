@@ -26,11 +26,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel  # noqa: E402
-from agentos.drivers import REGISTRY, ToolDriver  # noqa: E402
-from agentos.kernel.memory import MemoryManager  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
-from agentos.runtime.courier import Couriers  # noqa: E402
+from waybill import Agent, Kernel  # noqa: E402
+from waybill.drivers import REGISTRY, ToolDriver  # noqa: E402
+from waybill.kernel.memory import MemoryManager  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
+from waybill.runtime.courier import Couriers  # noqa: E402
 
 from tests._paid import bill  # noqa: E402
 from tests._timing import LIMIT  # noqa: E402
@@ -404,7 +404,7 @@ class AdoptionTest(unittest.IsolatedAsyncioTestCase):
         request = json.dumps({"db": str(c.path), "dir": str(c.dir), "key": "9.1",
                               "target": "tests._paid:bill",
                               "args": {"n": 9, "db": self.bills}})
-        subprocess.run([sys.executable, "-m", "agentos.runtime.courier"], input=request.encode(),
+        subprocess.run([sys.executable, "-m", "waybill.runtime.courier"], input=request.encode(),
                        cwd=ROOT, check=True, timeout=LIMIT)
         self.assertEqual(self.charges(), [], "it never makes a call it lost the claim to")
         self.assertEqual(c.row("9.1")["state"], "abandoned")

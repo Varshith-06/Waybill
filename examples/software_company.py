@@ -1,6 +1,6 @@
 """Every kernel service in one pipeline.
 
-    python -m agentos.cli run examples/software_company.py
+    python -m waybill.cli run examples/software_company.py
 
 Research announces its findings; Coder and DocWriter wake on the event and
 nobody names anybody. Reviewer waits on both, then blocks on a human. The
@@ -14,11 +14,11 @@ import asyncio
 import json
 from pathlib import Path
 
-from agentos import Agent, Kernel
-from agentos.kernel.models import DEFAULT_MODELS_CONFIG
+from waybill import Agent, Kernel
+from waybill.kernel.models import DEFAULT_MODELS_CONFIG
 
-MODELS = Path(".agentos/models.json")
-WORKSPACE = ".agentos/company"
+MODELS = Path(".waybill/models.json")
+WORKSPACE = ".waybill/company"
 
 
 class Research(Agent):

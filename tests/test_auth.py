@@ -14,9 +14,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import RuntimeClient  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
-from agentos.runtime.daemon import Daemon, _is_loopback  # noqa: E402
+from waybill import RuntimeClient  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
+from waybill.runtime.daemon import Daemon, _is_loopback  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 
@@ -165,8 +165,8 @@ class ExposureGuardTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.addCleanup(os.environ.pop, "AGENTOS_TOKEN", None)
-        os.environ.pop("AGENTOS_TOKEN", None)
+        self.addCleanup(os.environ.pop, "WAYBILL_TOKEN", None)
+        os.environ.pop("WAYBILL_TOKEN", None)
 
     def daemon(self, **kw):
         store = Store(self.tmp.name)
@@ -187,7 +187,7 @@ class ExposureGuardTest(unittest.TestCase):
         self.assertIsNone(d.token)
 
     def test_the_environment_supplies_a_token_too(self):
-        os.environ["AGENTOS_TOKEN"] = "from-the-env"
+        os.environ["WAYBILL_TOKEN"] = "from-the-env"
         self.assertEqual(self.daemon(host="0.0.0.0").token, "from-the-env")
 
     def test_loopback_forms_are_recognised(self):

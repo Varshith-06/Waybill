@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FILE_LIMIT = float(os.environ.get("AGENTOS_TEST_FILE_LIMIT", "300"))
+FILE_LIMIT = float(os.environ.get("WAYBILL_TEST_FILE_LIMIT", "300"))
 RAN = re.compile(r"Ran (\d+) tests? in ([\d.]+)s")
 WHICH = re.compile(r"^(?:FAIL|ERROR): (\w+)", re.M)
 WHY = re.compile(r"^(\w*(?:Error|Exception|Failure)):?(.*)$", re.M)
@@ -84,7 +84,7 @@ def run_file(path: Path) -> tuple[str, bool, int, float, str]:
 def main() -> int:
     files = sorted(HERE.glob("test_*.py"))
     workers = min(len(files), os.cpu_count() or 4)
-    print(f"agentos tests: {len(files)} files, {workers} at a time\n")
+    print(f"waybill tests: {len(files)} files, {workers} at a time\n")
 
     t0 = time.perf_counter()
     with ThreadPoolExecutor(max_workers=workers) as pool:

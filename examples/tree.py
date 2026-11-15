@@ -1,8 +1,8 @@
 """The agent tree: a planner, three researchers, a writer, and no LLM at all.
 
-    python -m agentos.cli run examples/tree.py --slots 2
-    python -m agentos.cli top            # second terminal
-    python -m agentos.cli kill 3         # take out a child
+    python -m waybill.cli run examples/tree.py --slots 2
+    python -m waybill.cli top            # second terminal
+    python -m waybill.cli kill 3         # take out a child
 
 Every agent just sleeps, so the scheduler and the lifecycle are verifiable
 without a key: if the kernel is wrong, it is wrong deterministically.
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 
-from agentos import Agent, Kernel
+from waybill import Agent, Kernel
 
 
 class Research(Agent):

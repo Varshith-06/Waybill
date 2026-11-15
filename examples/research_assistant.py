@@ -1,6 +1,6 @@
 """The research assistant: memory doing the coordinating.
 
-    python -m agentos.cli run examples/research_assistant.py
+    python -m waybill.cli run examples/research_assistant.py
 
 Neither Searcher talks to anyone; they file findings into shared memory and
 the Synthesizer reads all of it without naming a key. Kill one mid-run and
@@ -13,10 +13,10 @@ import asyncio
 import json
 from pathlib import Path
 
-from agentos import Agent, Kernel
-from agentos.kernel.models import DEFAULT_MODELS_CONFIG
+from waybill import Agent, Kernel
+from waybill.kernel.models import DEFAULT_MODELS_CONFIG
 
-MODELS = Path(".agentos/models.json")
+MODELS = Path(".waybill/models.json")
 
 
 class Searcher(Agent):

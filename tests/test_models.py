@@ -13,9 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel, KernelError  # noqa: E402
-from agentos.kernel.models import ModelManager  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
+from waybill import Agent, Kernel, KernelError  # noqa: E402
+from waybill.kernel.models import ModelManager  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 
@@ -69,7 +69,7 @@ class ModelTest(unittest.IsolatedAsyncioTestCase):
         k = self.kernel(
             {"fast": [
                 {"provider": "anthropic", "model": "claude-haiku-4-5",
-                 "api_key_env": "AGENTOS_TEST_KEY_THAT_IS_NOT_SET"},
+                 "api_key_env": "WAYBILL_TEST_KEY_THAT_IS_NOT_SET"},
                 {"provider": "mock", "model": "mock-fallback"},
             ]}
         )
@@ -89,7 +89,7 @@ class ModelTest(unittest.IsolatedAsyncioTestCase):
     async def test_no_available_model_is_an_error_not_a_crash(self):
         k = self.kernel(
             {"fast": [{"provider": "anthropic", "model": "claude-haiku-4-5",
-                       "api_key_env": "AGENTOS_TEST_KEY_THAT_IS_NOT_SET"}]}
+                       "api_key_env": "WAYBILL_TEST_KEY_THAT_IS_NOT_SET"}]}
         )
         pid = k.spawn(ModelUser())
         await asyncio.wait_for(k.run(), timeout=LIMIT)

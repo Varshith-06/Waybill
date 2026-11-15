@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo-checkout runs
 
-from agentos import Agent, RuntimeClient  # noqa: E402
+from waybill import Agent, RuntimeClient  # noqa: E402
 
 
 class SupportTriage(Agent):

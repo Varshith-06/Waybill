@@ -12,9 +12,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agentos import Agent, Kernel, RemoteAgentFailed, RuntimeClient  # noqa: E402
-from agentos.kernel.store import Store  # noqa: E402
-from agentos.runtime.daemon import Daemon  # noqa: E402
+from waybill import Agent, Kernel, RemoteAgentFailed, RuntimeClient  # noqa: E402
+from waybill.kernel.store import Store  # noqa: E402
+from waybill.runtime.daemon import Daemon  # noqa: E402
 
 from tests._timing import LIMIT  # noqa: E402
 
@@ -134,7 +134,7 @@ class DaemonTest(unittest.IsolatedAsyncioTestCase):
             file.write_text(
                 "import sys; from pathlib import Path\n"
                 f"sys.path.insert(0, {str(Path(__file__).resolve().parents[1])!r})\n"
-                "from agentos import Agent\n"
+                "from waybill import Agent\n"
                 "class Hello(Agent):\n"
                 f"    async def run(self, ctx): return {tag!r}\n",
                 encoding="utf-8",
@@ -167,7 +167,7 @@ class DaemonTest(unittest.IsolatedAsyncioTestCase):
         html = await asyncio.to_thread(
             lambda: urllib.request.urlopen(d.url + "/", timeout=10).read().decode("utf-8")
         )
-        self.assertIn("AgentOS", html)
+        self.assertIn("Waybill", html)
         self.assertIn("Dependency graph", html)
 
         client = RuntimeClient(url=d.url)
@@ -214,7 +214,7 @@ class ProcessIsolationTest(unittest.IsolatedAsyncioTestCase):
         run = asyncio.create_task(k.run())
 
         async def until_running():
-            from agentos.kernel.states import AgentState
+            from waybill.kernel.states import AgentState
             while k.table.get(pid).state not in (
                 AgentState.RUNNING, AgentState.SLEEPING
             ):
