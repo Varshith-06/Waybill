@@ -38,6 +38,9 @@ class QuickChild(Agent):
 
 class SlowChild(Agent):
     async def run(self, ctx):
+        # Naps only once its sibling is done: each child is a process, and under
+        # load the sibling can start so late that this one would finish first.
+        await ctx.wait(self.params["after"])
         await ctx.sleep(0.5)
         return "slow done"
 
@@ -45,7 +48,7 @@ class SlowChild(Agent):
 class Parent(Agent):
     async def run(self, ctx):
         quick = await ctx.spawn(QuickChild())
-        slow = await ctx.spawn(SlowChild())
+        slow = await ctx.spawn(SlowChild(after=quick))
         result = await ctx.wait_all(agents=[quick, slow])
         return {str(pid): r for pid, r in result["agents"].items()}
 
@@ -145,13 +148,15 @@ class RecoveryTest(unittest.IsolatedAsyncioTestCase):
         k1 = self.kernel()
         parent = k1.spawn(Parent())
         run1 = asyncio.create_task(k1.run())
+        # Not "SlowChild is sleeping": an event loop stalled past its nap would
+        # wake it before this poll looked. Unfinished lasts at least the nap.
         await self._until(
             lambda: any(
                 p.name == "QuickChild" and p.state is AgentState.FINISHED
                 for p in k1.table.all()
             )
             and any(
-                p.name == "SlowChild" and p.state is AgentState.SLEEPING
+                p.name == "SlowChild" and p.state is not AgentState.FINISHED
                 for p in k1.table.all()
             )
         )
