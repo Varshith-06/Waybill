@@ -5,6 +5,7 @@
 ![Dependencies: zero](https://img.shields.io/badge/dependencies-zero-brightgreen)
 ![Tests: 286](https://img.shields.io/badge/tests-286-brightgreen)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Paper: AGENT 2027 @ ICSE](https://img.shields.io/badge/paper-AGENT%202027%20%40%20ICSE-purple)](Crash_Testing_LLM_Agent_Recovery__Repeated_Calls__Wrong_Replies_and_the_Waybill_Runtime.pdf)
 
 **Waybill runs AI agents the way an operating system runs programs.**
 
@@ -20,6 +21,11 @@ model until you give it a real one.
 > [10.5281/zenodo.23986523](https://doi.org/10.5281/zenodo.23986523), use the
 > old name.
 
+> **The paper behind Waybill was accepted at AGENT 2027 @ ICSE 2027**, where 58
+> of 162 submissions (35.8%) were accepted. Read the
+> [camera-ready version](Crash_Testing_LLM_Agent_Recovery__Repeated_Calls__Wrong_Replies_and_the_Waybill_Runtime.pdf), or see [The paper](#the-paper) for what it
+> found.
+
 **Contents**
 
 1. [The problem](#the-problem)
@@ -30,7 +36,8 @@ model until you give it a real one.
 6. [Run it as a server](#run-it-as-a-server)
 7. [How fast is it?](#how-fast-is-it)
 8. [When not to use it](#when-not-to-use-it)
-9. [Learn more](#learn-more)
+9. [The paper](#the-paper)
+10. [Learn more](#learn-more)
 
 ---
 
@@ -405,6 +412,45 @@ And before leaving it running unattended:
 
 ---
 
+## The paper
+
+**Crash Testing LLM Agent Recovery: Repeated Calls, Wrong Replies and the
+Waybill Runtime.** Sai Varshith Paluru, ABV-IIITM Gwalior. Accepted at AGENT
+2027, a workshop at ICSE 2027, as paper 119, one of 58 accepted out of 162
+submissions (35.8%).
+
+[Camera-ready PDF](Crash_Testing_LLM_Agent_Recovery__Repeated_Calls__Wrong_Replies_and_the_Waybill_Runtime.pdf) ·
+[Data and crash-test harness](https://doi.org/10.5281/zenodo.23986523)
+
+The paper crash-tests six agent frameworks (LangGraph, Temporal, DBOS, CrewAI,
+Prefect and AutoGen). It kills agents at random moments, 8,239 times in all,
+on a fake model and on hosted models from Groq, Cohere and Google. What it
+found:
+
+- **Crashes repeat model calls.** With one recovery unit per call, 39 to 75%
+  of crashes on hosted models repeated a call. In 73% of those, the
+  application was never told.
+- **Idempotency keys don't help.** All four inference services tested ignored
+  them.
+- **Old replies answer new prompts.** When the prompts changed after a
+  restart, Temporal, DBOS and LangGraph's functional API returned replies to
+  the old prompts in 85 to 100% of crashes. None of them noticed.
+- **Waybill fixes both.** In crashes that spared the process holding the
+  reply, the share of crashes that repeated a call went from 287 of 380 to
+  zero. A changed prompt was sent again instead of getting an old reply.
+
+```bibtex
+@inproceedings{paluru2027crash,
+  author    = {Sai Varshith Paluru},
+  title     = {Crash Testing {LLM} Agent Recovery: Repeated Calls, Wrong Replies
+               and the {Waybill} Runtime},
+  booktitle = {AGENT 2027 (ICSE 2027 Workshop)},
+  year      = {2027}
+}
+```
+
+---
+
 ## Learn more
 
 - **[Waybill.pdf](Waybill.pdf)** is the full manual: every part of the
@@ -412,9 +458,10 @@ And before leaving it running unattended:
   `docs/manual.py` (`pip install reportlab`, then
   `python docs/build_manual.py`).
 - **[Crash Testing LLM Agent Recovery](Crash_Testing_LLM_Agent_Recovery__Repeated_Calls__Wrong_Replies_and_the_Waybill_Runtime.pdf)**
-  is a paper that crash-tests six agent frameworks. It measures how often a
-  crash repeats a model call, and how often a restarted agent gets a reply
-  meant for a different prompt. It then shows how Waybill handles both.
+  is the paper (AGENT 2027 @ ICSE). It measures how often a crash repeats a
+  model call, and how often a restarted agent gets a reply meant for a
+  different prompt. It then shows how Waybill handles both. See
+  [The paper](#the-paper) for a summary.
 
 ### Project layout
 
