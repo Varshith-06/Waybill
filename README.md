@@ -420,7 +420,13 @@ Waybill Runtime.** Sai Varshith Paluru, ABV-IIITM Gwalior. Accepted at AGENT
 submissions (35.8%).
 
 [Camera-ready PDF](Crash_Testing_LLM_Agent_Recovery__Repeated_Calls__Wrong_Replies_and_the_Waybill_Runtime.pdf) ·
+[LaTeX source](paper/main.tex) ·
+[Supplement](paper/supplement/README.md) ·
 [Data and crash-test harness](https://doi.org/10.5281/zenodo.23986523)
+
+The source is one file: run `pdflatex main.tex` twice in `paper/`, or paste it
+into an empty Overleaf project. The supplement has the counts behind every
+crash the paper reports, arm by arm, and the results cut for space.
 
 The paper crash-tests six agent frameworks (LangGraph, Temporal, DBOS, CrewAI,
 Prefect and AutoGen). It kills agents at random moments, 8,239 times in all,
@@ -476,6 +482,7 @@ waybill/
 examples/     small programs, one idea each
 benchmarks/   the numbers above
 docs/         the source of Waybill.pdf
+paper/        the paper's LaTeX source and its supplement
 tests/        the test suite
 ```
 

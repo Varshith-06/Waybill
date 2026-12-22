@@ -14,6 +14,12 @@ venv/
 dist/
 build/
 
+# LaTeX build output
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/main.pdf
+
 # Generated knowledge graph (rebuild with /graphify)
 graphify-out/
 

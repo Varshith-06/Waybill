@@ -1,0 +1,654 @@
+% One file: paste into an empty Overleaf project and compile. It needs no other file.
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+% Times, as IEEE requires; XeTeX builds (Tectonic) need it named explicitly.
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]\else
+  \usepackage[T1]{fontenc}
+  \usepackage{newtxtext}
+\fi
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{decorations.pathreplacing,shapes.geometric,positioning}
+
+% The one-line answer that closes each research question.
+\newcommand{\answer}[2]{\par\medskip\noindent\fbox{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}{\textbf{Answer to #1.} #2}}\par\medskip}
+
+\newcommand{\finding}[1]{\par\smallskip\noindent\fbox{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}{\textbf{Finding.} #1}}\par\smallskip}
+
+% Marks for the comparison of existing approaches.
+\newcommand{\yes}{\checkmark}
+\newcommand{\no}{$\times$}
+
+\hypersetup{pdftitle={Crash Testing LLM Agent Recovery: Repeated Calls, Wrong Replies and the Waybill Runtime},pdfauthor={Sai Varshith Paluru}}
+
+\begin{document}
+
+\title{Crash Testing LLM Agent Recovery: Repeated\\
+Calls, Wrong Replies and the Waybill Runtime}
+
+\author{\IEEEauthorblockN{Sai Varshith Paluru}
+\IEEEauthorblockA{ABV-Indian Institute of Information Technology and Management\\
+Gwalior, India\\
+bms\_2024023@iiitm.ac.in}}
+
+\maketitle
+
+\begin{abstract}
+When an LLM agent crashes and then resumes, recovery can fail at the model call in two ways. We crash tested six agent frameworks and found both. Firstly, the call in flight is repeated with one recovery unit per call. 60\% of crashes on hosted models resulted in a repeated call and in most of those cases the application was given no indication of it (the inference services we probed ignored idempotency keys). Secondly, a recorded reply ends up answering a different request. When a prompt passed to a durable step changed after a restart (as it does when a prompt template is redeployed while the agent is down), Temporal, DBOS and LangGraph's functional API returned replies to the earlier prompts, and none of them detected the change. To fix these two problems we present Waybill, a runtime which keeps the reply of an in-flight call in a process that the crash doesn't kill and which binds each reply to its request. In crashes that spared the process holding the reply, Waybill took the crashes that resulted in a repeated call from 287 of 380 to zero, and a changed prompt was sent again rather than answered with an old reply.
+\end{abstract}
+
+\begin{IEEEkeywords}
+LLM agents, agent runtime, durable execution, fault tolerance, idempotency
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+LLM agents are a loop of calls to a variety of models and tools and they can crash at any point in that loop. This means that the entire workload for that loop may need to be repeated. This has led to frameworks adding \emph{persistence} (memory across interruptions). LangGraph saves graph state as checkpoints at each step~\cite{langgraph-durable}, CrewAI persists flow state~\cite{crewai-flows} and durable execution engines such as Temporal~\cite{temporal-activity} and DBOS~\cite{dbos-arch} can host an agent's steps. Each of them recovers in a \emph{recovery unit} (a piece of work), which it either skips or re-runs as a whole.
+
+There are two gaps in recovery at the model call. The first is the call in flight. A crash during a call leaves the provider possibly still holding it and the caller with no reply, so on resumption the call is repeated. We call this a \emph{silent} repeat if the framework gives the re-executed call no indication that it may have already been run, since the application then has no way to account for it. The standard way to deal with a repeated remote call is to have a key that the receiver uses to deduplicate. This only works if the inference provider respects the key.
+
+With one recovery unit per call, a crash will repeat at most the one call in flight, which at list prices costs around \$0.42 for a call with a 100,000-token context and 1,000 tokens of output on Claude Opus 5.5 (\$0.04 with the context cached~\cite{anthropic-pricing}). Repeats add up in an agent that spends most of its time waiting on long calls, such as a coding agent working over a large context, since the chance that a crash lands in a call is the share of time spent in calls (Eq.~\eqref{eq:percall}). Such agents also stop for ordinary reasons, as when a redeploy restarts the service or a developer interrupts the agent, and a stop that does not wait for the call in flight is a crash at the model call. A silent repeat also can't be counted against a budget or a rate limit.
+
+The second (and arguably more serious) gap is the recorded reply. A durable engine replays recorded replies by position, which is correct while the restarted program asks the same questions. Prompts can change in between: a team that fixes a prompt template redeploys while a long-running agent is suspended, and the resumed agent builds its prompts from the new template. Temporal's documentation allows such a change to an activity's input~\cite{temporal-workflow}, while DBOS and LangGraph ask that inputs stay the same~\cite{dbos-workflow,langgraph-functional}. Either way, an engine that matches by position hands the agent replies to the old prompts, as will any runtime that keeps the reply of a call in flight without checking what it answers. Nothing detects the mismatch, so the agent carries on with the wrong answer, which can cost far more than a repeated call.
+
+To date, no study has measured how often a crash results in a repeated call in current frameworks, whether inference providers respect idempotency keys or whether durable engines answer a changed request with a recorded reply. This paper is that study. We kill agents built on six frameworks at random points in time, both on a stand-in provider and on hosted models, count the calls each provider admits (or, where it reports no count, the calls sent) and, when the prompt has changed, check which prompt each reply is actually answering. We study the model call itself: tool calls with side effects have been studied before~\cite{wu2026saferesume,li2026exactlyonce}, and their services can deduplicate on a key, which no inference service we probed did.
+
+We also present Waybill, our open-source runtime which closes both of these gaps with no service beyond the provider. Against repeats, it hands each call to a short-lived courier process that the crash does not kill, so that the resumed agent can collect the reply rather than having to call again. This helps wherever the agent's process can die while its machine or container keeps running, as on a developer's machine or a long-lived VM. Against wrong replies, it stores a fingerprint of each request with its reply and, if the restarted agent asks for something different, it makes the new call and reports the change. As a baseline we measure a response cache running in a process of its own. The cache eliminates repeats but will never see a reply that an engine returns from its own record.
+
+Our three contributions are:
+\begin{itemize}
+\item A measurement of six frameworks: with one recovery unit per call 39 to 75\% of crashes on hosted models resulted in a repeated call, 73\% of those repeats were silent and the four services we probed all ignored idempotency keys.
+\item A measurement of a mismatch that durable engines do not detect at run time: when every prompt passed to a durable step had changed after a restart, three of them returned replies to other requests.
+\item Waybill, which keeps a call's reply across a crash with no service beyond the provider and ties it to its request. In crashes that spared the process holding the reply, it took crashes that resulted in a repeated call from 287 of 380 to zero, and it sent a changed prompt again rather than returning an old reply.
+\end{itemize}
+
+For this, we ask four research questions:
+\begin{itemize}[\IEEEsetlabelwidth{\textbf{RQ4}}]
+\item[\textbf{RQ1}] How often does a crash repeat a model call in current frameworks, and does the application learn of it?
+\item[\textbf{RQ2}] Do idempotency keys prevent the repeat on real inference providers?
+\item[\textbf{RQ3}] Can a recorded reply answer the wrong request after a restart, and does checking the request prevent it?
+\item[\textbf{RQ4}] Does keeping the reply in a process that the crash does not kill remove the repeat, where does it stop helping and what does it cost?
+\end{itemize}
+
+\section{Background and Related Work}
+\label{sec:related}
+
+\subsection{Where Duplicates Come From}
+\label{sec:background}
+
+Durable execution~\cite{burckhardt2021} records the result of each completed step and then, after a crash, replays the program, continuing live from the first step that has no result (an approach rooted in log-based recovery~\cite{elnozahy2002}). This guarantee only covers what is recorded, so a step can still be executed more than once. Temporal ``guarantees that the Activity will be observed as completed exactly once'' but notes that it ``may be executed multiple times''~\cite{temporal-activity}, and DBOS will retry a step that was interrupted by a failure~\cite{dbos-arch}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.82cm,y=0.5cm,font=\footnotesize]
+  \node[anchor=east] at (0,2) {caller};
+  \node[anchor=east] at (0,0) {provider};
+  \draw[gray] (0,2) -- (7.4,2);
+  \draw[gray] (0,0) -- (7.4,0);
+  \fill[gray!25] (0.2,1.75) rectangle (1.4,2.25);
+  \node at (0.8,2.6) {local work $T$};
+  \draw[->,thick] (1.4,2) -- (1.6,0);
+  \node[anchor=north] at (1.6,-0.1) {commit};
+  \fill[black!70] (1.55,-0.15) rectangle (1.65,0.15);
+  \draw[->,thick] (4.6,0) -- (4.8,2);
+  \node[anchor=north] at (4.6,-0.1) {reply after $L$};
+  \draw[very thick] (5.1,1.7) -- (5.1,2.3);
+  \node[anchor=south] at (5.6,2.3) {recorded};
+  \draw[decorate,decoration={brace,amplitude=4pt,mirror}] (1.6,-1.0) -- (5.1,-1.0)
+    node[midway,below=4pt] {kill here $\Rightarrow$ outcome unknown};
+  \draw[decorate,decoration={brace,amplitude=4pt}] (0.2,3.1) -- (1.4,3.1)
+    node[midway,above=3pt] {kill here: harmless};
+\end{tikzpicture}
+\caption{The Unknown-Outcome Window}
+\label{fig:window}
+\end{figure}
+
+The problem lies in the gap between the provider committing to a call and the caller recording its reply. This is illustrated in Fig.~\ref{fig:window}, where each call follows $T$ seconds of local work and takes $L$ seconds to answer. A kill inside this gap leaves recovery unable to tell whether the call actually happened, which is the classic ambiguity of remote procedure calls~\cite{birrell1984}. Re-issuing the call risks a duplicate and skipping it risks a lost call. By the end-to-end argument~\cite{saltzer1984}, the duplicate of a re-issued call can only be suppressed with help from the receiver, which must be able to recognise a repeat by a stable identifier (usually an \emph{idempotency key}~\cite{helland2012}).
+
+\subsection{Related Work}
+\label{sec:prior}
+
+A number of studies have looked at what recovery does to agents. Khan~\cite{khan2026resume}, using an LLM-free harness, finds that LangGraph re-ran recorded work after a SIGKILL and that CrewAI 1.15.2 re-ran completed methods. Wu et al.~\cite{wu2026saferesume} show that restoring a checkpoint can lead to unsafe resumption (including a repeated payment) and ACRFence~\cite{zheng2026acrfence} shows that a restored agent will regenerate requests that servers treat as new. Li~\cite{li2026exactlyonce} injects late commits and redelivery at simulated services and measures the duplicate tool effects that nine models produce. AgentChaos~\cite{tan2026agentchaos}, MAS-FIRE~\cite{jia2026masfire} and ReliabilityBench~\cite{gupta2026reliabilitybench} alter prompts or responses or inject API failures. In contrast, we measure what recovery does to the model call itself, killing the caller at random moments on real providers.
+
+Two systems give agents a kernel. AIOS~\cite{mei2025aios} uses its kernel for scheduling, memory, storage and access control. Agent libOS~\cite{zhang2026libos} prepares an intent with a key prior to each provider-backed effect, marks an effect of unknown outcome for attention on recovery and tests the protocol with crashes at ordered barriers.
+
+Keeping the call outside the agent has been suggested before. Pai~\cite{pai2026token} makes the case in a blog post for buffering the provider stream in a separate service. Inngest~\cite{inngest-infer} offloads the inference from the user's function and OpenAI's background mode~\cite{openai-background} keeps the response running after the connection has dropped. LLM gateways such as daari~\cite{daari-idem} have added idempotency-key caching and Portkey~\cite{portkey-cache} caches replies to identical requests.
+
+\begin{table}[t]
+\caption{Comparison With Existing Approaches}
+\label{tab:prior}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Reply survives death of} & No extra & Tied to \\
+\cmidrule(lr){2-4}
+Approach & agent & runtime & machine & service & request \\
+\midrule
+Temporal~\cite{temporal-activity} & \no & \no & \no & \no & \no \\
+DBOS~\cite{dbos-arch} & \no & \no & \no & \yes & \no \\
+Temporal, split workers & \yes & \no & \no & \no & \no \\
+Agent libOS~\cite{zhang2026libos} & \no & \no & \no & \yes & -- \\
+LLM gateway, key~\cite{daari-idem} & ? & ? & ? & \no & \yes \\
+Response cache & \yes & \yes & \yes$^a$ & \no & \yes \\
+Pai~\cite{pai2026token}, Inngest~\cite{inngest-infer} & \yes & \yes & \yes & \no & ? \\
+OpenAI background~\cite{openai-background} & \yes$^b$ & \yes$^b$ & \yes$^b$ & \no & ? \\
+Waybill gateway & \yes & \yes & \yes$^a$ & \no & \yes \\
+Waybill kernel, couriers & \yes & \yes & \no & \yes & \yes \\
+\bottomrule
+\multicolumn{6}{@{}l}{``?'': the source does not say. --: delivers no reply. Rows without a} \\
+\multicolumn{6}{@{}l}{citation: as we ran them. $^a$ If it runs elsewhere, by design; no machine} \\
+\multicolumn{6}{@{}l}{stop was run. $^b$ If the caller kept the response id.}
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:prior} compares these approaches. Waybill's kernel and couriers are the only entry which delivers the reply across both agent and runtime crashes, needs no service beyond the provider and ties the reply to its request. The price of this is that they don't survive the death of the machine, which the hosted services do. Of those, OpenAI's background mode comes closest, but it serves one provider's models and its reply can only be collected if the caller recorded the response id before the crash. Agent libOS avoids the repeat by leaving the call for attention rather than delivering its reply.
+
+\section{Waybill}
+\label{sec:approach}
+
+A plain completion differs in one respect from a call whose effect at the receiver the caller relies on (such as a payment). It leaves behind only a charge and a reply, and the caller only needs the reply. If that reply survives the crash, the call doesn't need to be re-issued at all, and it is sent once with no key and no support from the provider. The kept reply must also answer the request that the restarted agent makes. Waybill runs each agent as an operating-system process which calls models through a kernel. It keeps the reply in the kernel when an agent dies alone and in a courier when the whole runtime dies, checks each kept reply against its request and offers the same to other frameworks through a gateway.
+
+\subsection{The Kernel}
+
+In Waybill every agent runs as an operating-system process and reaches models and tools through a system call into a kernel. The kernel journals each completed call. A restarted agent replays its journal and continues live from the first call that has no recorded reply. Before dispatching a call the kernel writes an intent row, and the transaction which journals the reply also settles the intent. This means that after a crash an unsettled intent marks the one call whose outcome is unknown. On its own, the kernel re-issues that call and publishes an \texttt{OutcomeAmbiguous} event, which flags the call to the application as one that may have run twice. Calls are non-streaming.
+
+\subsection{Adoption: Surviving an Agent Crash}
+
+Since each agent is a separate process, an agent can die alone whilst the kernel is still holding its call. In that case the kernel lets the call finish and journals the reply under the dead agent's intent. The restarted agent then replays its journal and receives the journaled reply without a second request being made.
+
+\subsection{Couriers: Surviving a Runtime Crash}
+
+When the whole runtime dies, its kernel dies along with it. A \emph{courier} is a short-lived process (enabled by a kernel option) which carries one call outside the runtime. The kernel records the call as dispatched in a separate store and hands it to a courier started in its own session (or on Windows, outside the runtime's job object, if that's permitted). The courier marks the call as running, holds a lock file for as long as it lives, makes the request and stores the reply. A spare courier is started ahead of time so that the cost is a process hand-off rather than an interpreter start. Fig.~\ref{fig:arch} shows these paths.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw,rounded corners=2pt,minimum height=0.55cm,inner sep=2pt,align=center},
+  db/.style={draw,cylinder,shape border rotate=90,aspect=0.18,minimum height=0.62cm,
+             minimum width=1.25cm,inner sep=1pt,align=center}]
+  \draw[dashed] (-0.35,-0.95) rectangle (6.6,2.05);
+  \node[anchor=north east] at (6.6,2.05) {machine crash};
+  \draw[thick] (-0.15,-0.8) rectangle (3.1,1.85);
+  \node[anchor=north west] at (-0.15,1.85) {runtime crash};
+  \node[box] (a1) at (0.5,1.0) {agent};
+  \node[box] (a2) at (0.5,0.0) {agent};
+  \draw[densely dotted] (-0.05,-0.72) rectangle (1.15,0.38);
+  \node[anchor=south] at (0.55,-0.75) {\scriptsize agent crash};
+  \node[box] (k)  at (2.3,1.0) {kernel};
+  \node[db]  (j)  at (2.3,-0.05) {journal};
+  \node[box] (c)  at (4.9,1.0) {courier};
+  \node[db,minimum width=1.6cm] (cd) at (5.15,-0.05) {courier store};
+  \node[box] (p)  at (7.6,1.0) {provider};
+  \draw[->] (a1) -- node[above]{call} (k);
+  \draw[->] (a2.east) -- (k.south west);
+  \draw[->] (k) -- (j);
+  \draw[->] (k) -- node[above,pos=0.66]{hand-off} (c);
+  \draw[<->] (c) -- node[above,pos=0.33]{request} (p);
+  \draw[->] (c.south) -- node[right]{reply} (c.south |- cd.north);
+  \draw[->,dashed] (cd.west) -- node[below=1pt,pos=0.4]{recovery} (j.east);
+  \draw[->,densely dotted] (2.7,1.28) -- (2.7,2.4) -- node[above]{without couriers} (7.6,2.4) -- (p.north);
+\end{tikzpicture}
+\caption{Where Waybill Keeps a Call's Reply}
+\label{fig:arch}
+\end{figure}
+
+On recovery, a call that no courier claimed is simply sent, since it never left. The reply of a finished call is used and a running call is waited for. A call whose courier died without a reply is ambiguous, so it is re-issued and flagged. The lock is what reveals this case, since the operating system frees a lock when its holder dies.
+
+\subsection{Request Fingerprints}
+
+A recorded reply only answers the request it was made for. Each intent and journal entry holds a SHA-256 fingerprint of the call's arguments and both mechanisms compare it on recovery. If the restarted agent asks for something different, the recorded reply and the journal after it are dropped, a \texttt{ReplayDiverged} event is published and the new request is sent.
+
+\subsection{A Gateway for Other Frameworks}
+
+Frameworks which don't call through a kernel need the reply to be kept at the network level. Our gateway runs as its own process between the framework and the provider and deduplicates on an \texttt{Idempotency-Key} that the application sends. Since it owns the upstream call, a client that disconnects doesn't cancel it, and a resumed framework which re-sends the call under the same key receives the stored reply. If a key is reused with a different body, by default the gateway makes a new call and marks the reply with a header.
+
+\section{Evaluation Design}
+\label{sec:method}
+
+\subsection{Providers}
+
+The \emph{stand-in} is a small HTTP server running in its own process. On each request it adds a row to a SQLite ledger (which we count as the charge), waits $L$ seconds and then responds. Unless it has been told to ignore keys, it returns the stored reply for an \texttt{Idempotency-Key} it has already seen and charges nothing.
+
+We ran the framework survey on Groq's OpenAI-compatible chat-completions API with three hosted models (\texttt{gpt-oss-20b}, \texttt{gpt-oss-120b} and \texttt{qwen3.8-27b}) and evaluated Waybill on the last two and on \texttt{allam-2-7b}. Groq's free tier doesn't show a bill, but every response reports in \texttt{x-ratelimit-reset-requests} how long it will be until the daily quota is replenished, and that time grows by $86400/\text{limit}$ seconds for each admitted request. One-token probes before and after each crash therefore give an exact count of the requests admitted in between, as long as no gap between requests outlasts one refill interval.
+
+Cohere and Google expose no such header, so on \texttt{command-r7b} and Gemini 3.5 Flash-Lite, through their OpenAI-compatible endpoints, we count the requests sent from the callers' own log, which is an upper bound on those admitted. There we ask for 150-word replies, which gives median calls of 3.4 and 1.6 seconds. Each count in this paper is therefore one of three kinds: charges in the stand-in's ledger, admissions on Groq and sends on Cohere and Gemini.
+
+\subsection{Workload and Configurations}
+
+Each run makes $N=6$ sequential calls and before each one the agent spends $T$ seconds on local work (such as building a prompt). On the stand-in $L=0.3$ seconds, which is within the range of Groq's median calls (0.13 to 0.53 seconds), and $T=0.1$ seconds unless noted otherwise. The prompt asks for the call's index and the stand-in echoes it back. The hosted model is asked to say it, which gives us a \emph{reply check} that each reply actually answered its own request. The survey and the gateway runs only report repeats and flags.
+
+Table~\ref{tab:results} names the ten configurations after their recovery units. Each one follows the recovery mechanism and resume path that its framework documents. Eight of them make each call its own unit, which is the smallest the framework offers. Waybill journals an intent per call. LangGraph makes each call a node, Temporal an activity, DBOS a step and Prefect a task whose result is cached by its input. AutoGen has no durable execution, so it saves its state after each call. CrewAI has two: its \texttt{CheckpointConfig} and a Flow whose steps skip themselves when restored state shows they're done. The other two configurations are deliberately coarse, so that we can measure what a whole-run unit costs: LangGraph's loop in one node, and a CrewAI Flow with \texttt{@persist}, which re-runs from \texttt{@start} as documented. For keyed runs each adapter derives a key from the identity its framework offers for a call. The artifact's README gives each adapter's resume path and the documentation it follows.
+
+As a baseline we ran a response cache, a proxy in a process of its own which stores each reply under a hash of the request. It needs no key and a changed prompt hashes differently. To remove a repeat, it must also merge a request that is still in flight with the identical one a resumed agent sends, which means that by design it also merges identical requests that a caller meant to make twice. We ran it both with and without that merging.
+
+\subsection{Fault Injection}
+
+When the first request of a fresh run is sent, the harness picks a kill time uniformly at random over the remaining work (usually measured on runs without a crash). It then kills the run's process group on Linux or its job object on Windows, or, for an agent crash, only the agent's process. A kill is \emph{in flight} if a call is outstanding when it lands: on the stand-in, if it holds a request it received less than $L$ seconds before, and on hosted models, if a request has been sent and not answered. The harness then runs the documented resume to completion and counts the requests the provider admitted (or, where a provider reports no count, the requests sent).
+
+A \emph{duplicate} is any admission or send beyond the workload's calls, and a crash \emph{repeats} a call if it causes at least one. We redrew a trial when the kill came more than 50\,ms late or after the run had already finished, when there was no process to kill, when the resume ran past its limit (300\,s, or 400 to 600\,s for slower calls) or when the provider returned a server error. A redrawn trial is a new run with a new kill time, so each kill stays uniform over a run that actually took place. We report 95\% Wilson intervals, and the upper bound for a zero.
+
+With one recovery unit per call and a kill time drawn uniformly from the first send to the end of the run, the kill will only repeat a call if it lands while one is outstanding. This means that the chance of a repeat is the share of the run spent waiting on calls, which is given by
+\begin{equation}
+P(\text{dup}) = \frac{NL}{H} = \frac{NL}{L+(N-1)(T+L)},
+\label{eq:percall}
+\end{equation}
+where $N$ is the number of calls in a run, $L$ the seconds a call takes to answer, $T$ the seconds of local work before each call and $H$ the seconds from the first send to the end of the run. For our parameters $P(\text{dup})$ is 0.78. On the stand-in, which charges on receipt, the formula acts as a check on the harness. On hosted models it is an upper estimate, because a request isn't admitted at the exact moment it is sent.
+
+
+\subsection{Studies and Platform}
+
+We ran ten studies, 8,239 crashes in all: the framework survey (1,209), documented signal fields (120), a sweep of $T$ (420), provider probes (89 killed streams), changed prompts (320), the mechanisms (920), long calls (511), limits of the workload, crash, prompt, gateway and baseline (3,600), step kills (330) and seeded bugs (720).
+
+Apart from the provider probes, we drew 8,577 trials and redrew 427: 157 ended before the kill (140 in the Groq survey), 138 stand-in gateway runs never sent a request, 57 had no process to kill (nearly all a courier killed alone between calls), 41 met server errors, 24 had late kills, 5 had a gap in Groq's count and 5 timed out on resume (none of them with adoption or couriers). The archived results keep every redrawn trial with its reason. Among the runs they hold that we leave out are an eighth provider whose resumes timed out in 10 of 11 crashes without adoption, Gemini long calls that all met server errors, and two runs that exposed bugs in Waybill (a missing flag and a failed run), repeated after the fixes.
+
+\emph{Step kills} end a run at one of six named steps of the protocol, from the intent being written to the reply being journaled, and check it against whether that crash should repeat the call and whether it should be flagged. Like crash-consistency testing~\cite{pillai2014alice} and the ordered barriers of Agent libOS~\cite{zhang2026libos}, they run 15 crashes on the Linux stand-in for each combination of step, process killed and mechanism setting.
+
+\emph{Seeded bugs} (small edits to throwaway copies of Waybill) test the harness itself, following mutation testing~\cite{jia2011mutation}. Each copy and a clean one run through six arms of 10 crashes on the Linux stand-in, and the clean copy and two bugs again with 3 and 10 second calls. A check finds a bug if it fires on that copy but not on the clean one: a duplicate where no repeat is expected, a wrong reply or a repeat with no flag.
+
+All experiments ran on a single machine (AMD Ryzen 7 7840HS, 16\,GB) under Windows~11, with Ubuntu under WSL~2 for the Linux arms. The framework versions were LangGraph 1.2.14, the Temporal Python SDK 1.34.0 with the local development server, DBOS 3.2.0, CrewAI 1.15.27, Prefect 3.8.8 and AutoGen-core 0.7.5. Temporal's activity timeout was 3 seconds on the stand-in and 30 seconds on slower calls (120 seconds on the slowest models) so that slow replies weren't retried.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{RQ1: How Often Does a Crash Repeat a Call?}
+\label{sec:rq1}
+
+\begin{table}[t]
+\caption{Repeated Calls Across Frameworks}
+\label{tab:results}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrcrr@{}}
+\toprule
+& \multicolumn{2}{c}{stand-in, no key} & \multicolumn{2}{c}{real models} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Configuration & $P$ & 95\% CI & no key & key \\
+\midrule
+Waybill, intent journal & .73 & [.56, .86] & 23/32 & 14/30 \\
+LangGraph, node per call & .67 & [.49, .81] & 20/30 & 15/31 \\
+LangGraph, loop in one node & 1.00 & [.89, 1.00] & 31/32 & 27/28 \\
+Temporal, activity per call & .80 & [.63, .90] & 19/32 & 21/30 \\
+DBOS, step per call & .70 & [.52, .83] & 15/30 & 15/31 \\
+CrewAI Flow + @persist & 1.00 & [.89, 1.00] & 30/31 & 29/29 \\
+CrewAI, guarded steps & .77 & [.59, .88] & 20/30 & 13/30 \\
+CrewAI, CheckpointConfig & .80 & [.63, .90] & 20/30 & 20/30 \\
+Prefect, cached tasks & .73 & [.56, .86] & 13/31 & 18/30 \\
+AutoGen, save\_state per call & .70 & [.52, .83] & 21/32 & 23/30 \\
+\bottomrule
+\multicolumn{5}{@{}l}{Stand-in: charges in its ledger. Real models: admissions on Groq.}
+\end{tabular}
+\end{table}
+
+\paragraph{Most crashes resulted in a repeated call} Table~\ref{tab:results} reports the share $P$ of the 30 stand-in crashes without keys which repeated a call, along with the counts for the three hosted models pooled. The eight per-call configurations repeated a call in 74\% of 240 stand-in crashes and 61\% of 247 on hosted models. Leaving Waybill out, the six frameworks repeated a call in 60\% of 215 hosted crashes, ranging from 75\% (53 of 71) on \texttt{gpt-oss-20b} to 39\% (27 of 70) on \texttt{qwen3.8-27b}, which had the shortest calls. The two whole-run configurations repeated a call in nearly every crash, at 3.27 calls per crash on hosted models.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.82\columnwidth,height=3.5cm,xmin=0.1,xmax=1.05,ymin=0,ymax=1.05,
+  xtick={0.2,0.4,0.6,0.8,1.0},ytick={0,0.2,0.4,0.6,0.8,1.0},
+  tick label style={font=\tiny,/pgf/number format/fixed,/pgf/number format/precision=1,/pgf/number format/fixed zerofill},
+  label style={font=\scriptsize},xlabel={fraction of time inside calls, $L/(T+L)$},ylabel={share of crashes repeating a call},
+  xlabel style={yshift=2pt},ylabel style={yshift=-2pt},
+  ymajorgrids,grid style={black!12,line width=0.3pt},axis on top=false,axis line style={line width=0.4pt},tick style={line width=0.3pt},
+  legend style={font=\tiny,draw=none,fill=none,at={(0.5,1.03)},anchor=south,legend columns=3,column sep=3pt,/tikz/every even column/.append style={column sep=4pt}},
+  legend cell align=left]
+\addplot[black!55,dashed,thin,mark=none] coordinates {(0.20,0.2308) (0.24,0.2748) (0.28,0.3182) (0.32,0.3609) (0.36,0.4030) (0.40,0.4444) (0.44,0.4853) (0.48,0.5255) (0.52,0.5652) (0.56,0.6043) (0.60,0.6429) (0.64,0.6809) (0.68,0.7183) (0.72,0.7552) (0.76,0.7917) (0.80,0.8276) (0.84,0.8630) (0.88,0.8980) (0.92,0.9324) (0.96,0.9664) (1.00,1.0000)};
+\addlegendentry{Eq.~1 (nominal)}
+\addplot[black,thin,mark=none] coordinates {(0.20,0.2140) (0.24,0.2549) (0.28,0.2951) (0.32,0.3347) (0.36,0.3737) (0.40,0.4122) (0.44,0.4501) (0.48,0.4874) (0.52,0.5242) (0.56,0.5605) (0.60,0.5962) (0.64,0.6314) (0.68,0.6662) (0.72,0.7004) (0.76,0.7342) (0.80,0.7675) (0.84,0.8004) (0.88,0.8328) (0.92,0.8648) (0.96,0.8963) (1.00,0.9274)};
+\addlegendentry{Eq.~1 (+26\,ms/call)}
+\addplot[only marks,color=blue!70!black,mark=*,mark size=1.5pt,mark options={draw=blue!70!black,fill=blue!70!black,line width=0.2pt},error bars/.cd,y dir=both,y explicit,error bar style={line width=0.35pt,color=blue!70!black},error mark options={rotate=90,mark size=1pt,line width=0.35pt,color=blue!70!black}] coordinates {
+  (0.2350,0.3000) +- (0,0) += (0,0.2190) -= (0,0.1545)
+  (0.4850,0.5500) +- (0,0) += (0,0.1918) -= (0,0.2079)
+  (0.7350,0.7333) +- (0,0) += (0,0.1248) -= (0,0.1778)
+  (0.9850,0.9500) +- (0,0) += (0,0.0411) -= (0,0.1861)
+};
+\addlegendentry{Waybill}
+\addplot[only marks,color=orange!85!black,mark=square*,mark size=1.5pt,mark options={draw=orange!85!black,fill=orange!85!black,line width=0.2pt},error bars/.cd,y dir=both,y explicit,error bar style={line width=0.35pt,color=orange!85!black},error mark options={rotate=90,mark size=1pt,line width=0.35pt,color=orange!85!black}] coordinates {
+  (0.2500,0.1500) +- (0,0) += (0,0.2104) -= (0,0.0976)
+  (0.5000,0.6000) +- (0,0) += (0,0.1812) -= (0,0.2134)
+  (0.7500,0.7000) +- (0,0) += (0,0.1334) -= (0,0.1788)
+  (1.0000,0.9000) +- (0,0) += (0,0.0721) -= (0,0.2010)
+};
+\addlegendentry{DBOS}
+\addplot[only marks,color=teal!75!black,mark=triangle*,mark size=1.5pt,mark options={draw=teal!75!black,fill=teal!75!black,line width=0.2pt},error bars/.cd,y dir=both,y explicit,error bar style={line width=0.35pt,color=teal!75!black},error mark options={rotate=90,mark size=1pt,line width=0.35pt,color=teal!75!black}] coordinates {
+  (0.2650,0.1500) +- (0,0) += (0,0.2104) -= (0,0.0976)
+  (0.5150,0.5500) +- (0,0) += (0,0.1918) -= (0,0.2079)
+  (0.7650,0.6667) +- (0,0) += (0,0.1410) -= (0,0.1789)
+  (1.0150,0.9000) +- (0,0) += (0,0.0721) -= (0,0.2010)
+};
+\addlegendentry{LangGraph}
+\addplot[only marks,color=black,mark=diamond*,mark size=2.1pt,mark options={fill=white,draw=black,line width=0.4pt},error bars/.cd,y dir=both,y explicit,error bar style={line width=0.35pt,color=black},error mark options={rotate=90,mark size=1pt,line width=0.35pt,color=black}] coordinates {
+  (1.0000,0.4500) +- (0,0) += (0,0.1251) -= (0,0.1191)
+  (0.6230,0.3167) +- (0,0) += (0,0.1257) -= (0,0.1036)
+  (0.3585,0.2500) +- (0,0) += (0,0.1223) -= (0,0.0922)
+  (0.1555,0.0833) +- (0,0) += (0,0.0974) -= (0,0.0472)
+};
+\addlegendentry{real model, pooled}
+\end{axis}
+\end{tikzpicture}
+\caption{Repeated Calls Against Time Inside Calls}
+\label{fig:sweep}
+\end{figure}
+
+\paragraph{The rate follows the time spent inside calls} As Fig.~\ref{fig:sweep} shows, on the stand-in every 95\% interval contains the prediction of Eq.~\eqref{eq:percall} at the measured overhead of 26\,ms per call. On \texttt{allam-2-7b} the rate fell from 45\% of 60 crashes at $T=0$ to 8\% of 60 at $T=0.9$ seconds. This means that our rates describe a workload which spends most of its time inside calls.
+
+\paragraph{A kill in flight usually repeats the call} On the stand-in, which charges on receipt, this happens almost by construction. On Groq, where admissions are counted, 286 of 377 kills with a call outstanding repeated it in the survey. A request that has been out for longer is usually admitted: 89\% of 290 kills 100\,ms or more after the send repeated the call, against none of 49 within 50\,ms on \texttt{allam-2-7b}. This is why short calls fall below the prediction in Fig.~\ref{fig:sweep}. Streaming clients are admitted too: Groq admitted all 53 streams that were killed before they finished and OpenRouter recorded 30 of 36 as cancelled.
+
+\paragraph{Two runtimes flag the repeated call} Temporal gives an activity its attempt number and Waybill publishes its event. On hosted models both of them flagged every duplicate, but they also flagged calls that hadn't repeated: 59\% of 32 and 79\% of 29 flags were correct.
+
+\paragraph{Most repeats were silent} We tested the fields that other frameworks document, in 30 stand-in crashes each. LangGraph's node attempt and Prefect's run count stayed at 1 on all 52 re-executed calls. DBOS's workflow recovery count rose on all 24, but it also rose on 79 calls that didn't repeat, so it tells the application that the workflow recovered but not which call ran twice. We found no such signal documented for CrewAI or AutoGen. On hosted models 155 of the 189 crashes that repeated a call were in frameworks with no such signal, as were 94 of the 128 (73\%) with one recovery unit per call.
+
+\answer{RQ1}{A crash repeats a call when it lands between the provider's commit and the recording of the reply. At $T=0.1$ seconds this happened in 39 to 75\% of crashes on hosted models for the six frameworks. A unit spanning the whole run repeated about three calls per crash. Of the six frameworks only Temporal lets the repeated call know that it is a repeat, and DBOS only lets the workflow know.}
+
+\subsection{RQ2: Do Idempotency Keys Prevent the Repeat?}
+\label{sec:rq2}
+
+\paragraph{The services we probed offer no such contract} The official Python SDKs (\texttt{openai} 2.54.0, \texttt{anthropic} 1.13.0) leave the idempotency-header hook set to \texttt{None} and we found no deduplication of inference requests in either provider's documentation. A third-party issue states that OpenAI replays on the header~\cite{daari-idem}, which we did not test. The four services we probed all ignored the key. Groq admitted both requests of all 20 pairs that shared one \texttt{Idempotency-Key}, OpenRouter returned separate generation ids in all 20 pairs on one free model, and Google and Cohere returned different response ids in all 19 and 10 pairs respectively.
+
+\paragraph{Keys did not lower the rate, and they can hide the repeat} On hosted models the eight keyed per-call configurations repeated a call in 57\% of 242 crashes, compared with 61\% of 247 without keys. With keys enabled, Waybill treats the call as safe to repeat and re-issues it without a flag, and all 14 of its keyed duplicates on Groq were silent.
+
+\answer{RQ2}{Not on the four services we probed. Keys only removed every duplicate on the stand-in, which we built to honour them (none of 300 keyed crashes repeated a call there). On hosted models, keyed configurations repeated a call about as often as unkeyed ones.}
+
+\subsection{RQ3: Can a Recorded Reply Answer the Wrong Request?}
+\label{sec:rq3}
+
+\begin{table}[t]
+\caption{Every Prompt Changed After a Restart}
+\label{tab:drift}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Configuration & Wrong reply & Calls repeated \\
+\midrule
+Temporal, activity & 20/20 & 0.90 \\
+DBOS, step & 17/20 & 0.90 \\
+LangGraph functional, task & 17/20 & 0.95 \\
+Waybill, no fingerprint & 20/20 & 0 \\
+\midrule
+Waybill, fingerprint & 0/20 & 3.35 \\
+Prefect, cached task & 0/20 & 3.65 \\
+\bottomrule
+\multicolumn{3}{@{}l}{Stand-in, prompt passed in. Wrong reply: crashes with one.} \\
+\multicolumn{3}{@{}l}{Calls repeated: per crash.}
+\end{tabular}
+\end{table}
+
+An agent's prompt may carry the current time, context retrieved from a store or a template, and any of them can change between a crash and the resume. The engines' rules keep the first two out of workflow code but not the third, since Temporal's documentation lists the input parameters of Activities among the things that a code change may alter~\cite{temporal-workflow}. We restarted each framework with every prompt changed, each one carrying a number drawn afresh in each life of the process. In the arms of Table~\ref{tab:drift} the surrounding code builds the prompt and passes it to the durable unit, as code that renders a redeployed template does, and in six more the unit builds it itself.
+
+\paragraph{Three engines returned replies to other requests} Temporal, DBOS and LangGraph's functional API gave a wrong reply in most crashes when the prompt was passed in, and in none of 80 when the prompts were unchanged. Each matches a recorded result to its call by position, as it is designed to. For DBOS and LangGraph a changed input breaks a documented rule: DBOS asks that a workflow invoke the same steps with the same inputs~\cite{dbos-workflow} and LangGraph asks that values which change between attempts stay inside tasks~\cite{langgraph-functional}. Temporal permits the change. None of the three checks: in our runs none detected or reported the mismatch, whether or not the program had broken a rule.
+
+\paragraph{A worked example} In one Temporal crash the kill landed 2.3 seconds into the run, with the sixth call out and five replies recorded. The restarted workflow built six new prompts. Temporal retried the sixth activity with its recorded input (the old prompt), charging for that call twice, and replay then handed the workflow six replies to prompts from before the crash. The run exited normally and only the reply check showed that all six were wrong.
+
+\paragraph{The others sent the new request} Prefect's cache key includes the task's inputs, so it re-ran every call. Where the unit builds the prompt (Temporal, DBOS, LangGraph's graph API, both CrewAI configurations and AutoGen), none of 120 crashes gave a wrong reply: a completed call is skipped and never meets the new prompt, so those zeros hold by construction.
+
+\paragraph{Fingerprints turn a wrong reply into a new call} Waybill with its fingerprint makes the changed calls again and publishes \texttt{ReplayDiverged}. The same is true when only the call in flight changes, where the kept reply would otherwise be the wrong one. Without the fingerprint, 80\% of 50 runs under adoption, 80\% of 30 under couriers and 87\% of 60 with our gateway set to replay read a reply to a different request.
+
+\answer{RQ3}{Yes. Engines which match recorded results by position returned another request's reply in 85 to 100\% of crashes when every prompt passed to them had changed, and none detected it, although two of them document that the inputs must not change. Comparing a fingerprint of the request prevents this, and the changed call is then sent again.}
+
+\subsection{RQ4: Does Keeping the Reply Remove the Repeat?}
+\label{sec:rq4}
+
+\begin{table}[t]
+\caption{Repeated Calls Without and With the Mechanisms}
+\label{tab:fix}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{agent crash} & \multicolumn{3}{c}{runtime crash} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Provider & none & adopt & none & courier & contained & $L$ (s) \\
+\midrule
+Stand-in, Windows & 46/60 & 0/60 & 48/60 & 0/60 & 32/60 & 0.3 \\
+Stand-in, Linux & 49/60 & 0/60 & 50/60 & 0/60 & 47/60 & 0.3 \\
+\texttt{allam-2-7b} & 14/20 & 0/20 & 8/20 & 0/20 & 8/20 & 0.1 \\
+\texttt{qwen3.8-27b} & 8/15 & 0/15 & 5/15 & 0/15 & -- & 0.2 \\
+\texttt{gpt-oss-120b} & 12/15 & 0/15 & 10/15 & 0/15 & -- & 0.5 \\
+Gemini Flash-Lite$^*$ & 9/10 & 0/10 & 9/10 & 0/10 & 7/10 & 1.6 \\
+\texttt{command-r7b}$^*$ & 9/10 & 0/10 & 10/10 & 0/10 & 10/10 & 3.4 \\
+\midrule
+All rows & 147/190 & 0/190 & 140/190 & 0/190 & 104/160 & \\
+Kills in flight & 137 & 139 & 151 & 124 & 106 & \\
+\bottomrule
+\multicolumn{7}{@{}l}{Cells: crashes repeating a call / crashes. $L$: median call, no mechanism.} \\
+\multicolumn{7}{@{}l}{Stand-in, \texttt{allam-2-7b}: half carry keys, which the provider ignores.} \\
+\multicolumn{7}{@{}l}{Groq models: admissions. $^*$ Sends, an upper bound. -- Not run.}
+\end{tabular}
+\end{table}
+
+
+These runs test whether the mechanisms do what Section~\ref{sec:approach} says they do, so the informative results are the ones where they could fail: kills with a call in flight, controls whose couriers die with the runtime, and crashes that reach the process holding the reply.
+
+\paragraph{The mechanisms removed the repeat} As Table~\ref{tab:fix} shows, without either mechanism 287 of 380 crashes resulted in a repeated call (147 of 190 agent crashes and 140 of 190 runtime crashes). With adoption none of the 190 agent crashes did, and with couriers none of the 190 runtime crashes did, although 139 and 124 of them landed with a call in flight. Every run made all its calls and passed the reply check.
+
+\paragraph{Contained couriers confirm the harness} \emph{Contained} couriers work in the same way as couriers but die with the runtime, so they show whether the drop under couriers actually comes from surviving the crash. They repeated calls at about the same rate as no courier. The exception is 32 against 48 of 60 on Windows, where their slower cycle left 30 kills in flight against 46. Couriers there had fewer still (23) for the same reason.
+
+\paragraph{The response cache removed the repeat too} On the stand-in, the cache that merges requests in flight removed the repeat in all 180 crashes: 120 at $L=0.3$ seconds across Waybill and five of the six frameworks (all except CrewAI), and 60 at 3 seconds on Waybill, LangGraph and DBOS. Without merging, 22 of 60 crashes at 3 seconds repeated a call, because the resumed call arrived before the first one had finished. The cache never sees a call that an engine answers from its own record, so it can't correct the wrong replies of Section~\ref{sec:rq3}.
+
+\paragraph{Long calls reach the wait for a running courier} At $L=10$ and 30 seconds on both systems, recovery found the courier still running on 149 of 159 calls, waited for it and took its reply. None of 320 crashes repeated a call, against 80 of 80 without the mechanisms on Windows and 79 of 80 with contained couriers. On \texttt{command-r7b}, with replies that took a median of 13 seconds, none of 15 crashes repeated a call under couriers, against 10 of 10 without them and 6 of 6 with contained couriers.
+
+\paragraph{The gateway gives other frameworks the same zero} With keys sent to a provider that ignores them, the other configurations repeated a call in 83\% of 270 stand-in crashes and 50\% of 80 on \texttt{allam-2-7b}, whereas none did through the gateway. When the gateway was killed along with the run, 68\% of 90 crashes repeated a call.
+
+\paragraph{Couriers stop helping when the crash reaches them} A courier killed alone repeated its call in 22 of 30 crashes, and with 3 second calls so did a stopped VM and a killed PID namespace (which is what stopping a container does to its processes) in 19 of 20 each. systemd kills a service's whole control group by default~\cite{systemd-kill}, so killing a service's main process repeated the call in all 40 courier crashes across its \texttt{control-group} and \texttt{mixed} modes, against none of 20 under \texttt{KillMode=process} (although the documentation discourages this setting). In every one of these cases the repeat was flagged and no call was lost.
+
+\paragraph{The reply can then be kept outside} An agent in a container can keep its replies in a gateway outside it. With Waybill sending its own keys and a gateway outside the namespace, no call was repeated in 40 crashes. With the same keys and no gateway, 95\% of 20 repeated it with no flag, because the kernel trusts the key.
+
+\paragraph{The mechanisms cost little} We timed ten runs without a crash in each setting and report the time per call beyond $T+L$. Adoption adds no measurable cost: 24.7\,ms per call with it and 26.3\,ms without it on Windows. Couriers add 31\,ms per call and about 50\,MB of memory on Linux, and 100 to 145\,ms and about 75\,MB on Windows, depending on the run. With 16 agents running at once they add 80\,ms per call on Linux and 591\,ms on Windows, and the gateway adds 15 to 27\,ms per call.
+
+\answer{RQ4}{Yes, for a crash that spares the process holding the reply. None of 380 crashes repeated a call, 263 of them with a call in flight, and neither did any of 320 on long stand-in calls or any of 15 on a hosted model with 13 second calls. A crash that reaches the courier, as stopping a container or a VM does, will usually repeat the call, but with a flag. Adoption costs nothing measurable and a courier costs a process hand-off per call.}
+
+\section{Discussion and Implications}
+\label{sec:recs}
+
+\paragraph{For framework developers} Each recovery unit should hold at most one action that reaches outside the program (such as a model call, a payment or a message). On hosted models a whole-run unit repeated 3.27 calls per crash against 0.60 for a per-call unit, so at equal prices the choice of unit saves more than any mechanism in this paper. An engine which replays recorded results should also compare the arguments of the call it answers, or at least report a mismatch, since a wrong reply is harder to notice than a bill.
+
+\paragraph{For runtime builders} A runtime should keep its flag even when it sends a key, because a provider that ignores the key turns a trusted key into a silent repeat.
+
+\paragraph{Choosing a mechanism} A courier's 31 to 145\,ms is small compared with a long call, and a repeat costs roughly the call's price per agent per crash. An agent with cheap calls and a tolerant application can accept the repeat as long as it's flagged. A response cache suits an agent which can run another process and never sends identical requests that are meant to differ, although we only ran it on the stand-in and did not measure its cost. Waybill suits the rest: it needs no service besides the provider, keeps identical requests distinct, flags a call whose outcome it can't rule out and corrects the wrong replies that a cache never sees, provided that the agent's machine or container outlives the crash; where it doesn't, the gateway outside the container keeps the reply.
+
+\section{Threats to Validity}
+\label{sec:threats}
+
+\paragraph{Internal validity} We wrote the adapters ourselves in each framework's documented style, and other code may do better. We also wrote Waybill and the harness, and the crashes we inject are the ones that its mechanisms are built for. A bug in the harness could miscount, so we checked the harness itself: all 330 step kills matched their expected outcomes, and its checks and scripted tests found all ten seeded bugs.
+
+\paragraph{Construct validity} No bill was actually observed. Our hosted counts are admissions on Groq's free tier, which a paid tier may count differently, and sends elsewhere, so they bound the repeated call but not its cost. The reply check is weak on Cohere and Gemini, where the index only needs to appear somewhere in a 150-word reply.
+
+\paragraph{External validity} We didn't measure how often agents crash in practice, so every rate we report is per crash. Our kills are uniform in time, whereas real crashes may cluster. Long calls ran mostly on the stand-in and prompts reach at most about 1,000 tokens, so what transfers is the mechanism rather than the absolute numbers. Three providers and a router, all on free tiers, are a small sample, and our claims about OpenAI and Anthropic are argued from their SDKs and documentation only. We didn't test a full container runtime, power loss or network partitions, and we used a single machine.
+
+\paragraph{Conclusion validity} Treating crashes as independent, 0 of 380 bounds the mechanisms' rate at 1.0\% with 95\% confidence, and 0 of the 263 kills in flight at 1.4\%, which means that a failure in one crash in a thousand would probably go unseen. Thirty crashes per configuration can't rank the frameworks or detect a small effect of keys, which on hosted models showed no detectable difference ($p=0.41$, Fisher's exact test).
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Across six frameworks a crash inside a call usually led the provider to admit that call twice, most of those repeats were silent and the services we probed ignored idempotency keys. Durable engines which replay by position also answered changed prompts with replies to other requests, and none of them detected it. A model call doesn't need a key to be sent once; it only needs a reply that outlives the crash and answers its own request. Waybill keeps that reply outside the process that dies and ties it to its request. In crashes that spared the process holding the reply, crashes that resulted in a repeated call went from 287 of 380 to zero, and a changed prompt was sent again rather than answered with an old reply. Future work includes paid tiers, streaming, larger prompts on hosted long calls and keeping the reply when the whole machine is lost.
+
+The runtime, harness and data are archived at \url{https://doi.org/10.5281/zenodo.23986523} (the archived code uses the runtime's earlier name, AgentOS), where \texttt{benchmarks/crashstudy/reproduce.sh} regenerates Table~\ref{tab:results} and Fig.~\ref{fig:sweep} and prints or checks the counts behind the other results.
+
+\section*{Acknowledgment}
+
+In preparation of this work the author used Claude (Anthropic) solely to improve readability and language. After using this tool, the author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
+
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{#1}
+\csname url@samestyle\endcsname
+\providecommand{\newblock}{\relax}
+\providecommand{\bibinfo}[2]{#2}
+\providecommand{\BIBentrySTDinterwordspacing}{\spaceskip=0pt\relax}
+\providecommand{\BIBentryALTinterwordstretchfactor}{4}
+\providecommand{\BIBentryALTinterwordspacing}{\spaceskip=\fontdimen2\font plus
+\BIBentryALTinterwordstretchfactor\fontdimen3\font minus
+  \fontdimen4\font\relax}
+\providecommand{\BIBforeignlanguage}[2]{{%
+\expandafter\ifx\csname l@#1\endcsname\relax
+\typeout{** WARNING: IEEEtran.bst: No hyphenation pattern has been}%
+\typeout{** loaded for the language `#1'. Using the pattern for}%
+\typeout{** the default language instead.}%
+\else
+\language=\csname l@#1\endcsname
+\fi
+#2}}
+\providecommand{\BIBdecl}{\relax}
+\BIBdecl
+
+\bibitem{langgraph-durable}
+{LangChain}, ``Checkpointers ({LangGraph}),''
+  \url{https://docs.langchain.com/oss/python/langgraph/checkpointers}, accessed
+  Nov. 2026.
+
+\bibitem{crewai-flows}
+{CrewAI}, ``Flows,'' \url{https://docs.crewai.com/en/concepts/flows}, accessed
+  Oct. 2026.
+
+\bibitem{temporal-activity}
+{Temporal Technologies}, ``Activity definition,''
+  \url{https://docs.temporal.io/activity-definition}, accessed Oct. 2026.
+
+\bibitem{dbos-arch}
+{DBOS, Inc.}, ``{DBOS} architecture,''
+  \url{https://docs.dbos.dev/architecture}, accessed Oct. 2026.
+
+\bibitem{anthropic-pricing}
+{Anthropic}, ``Pricing,''
+  \url{https://platform.claude.com/docs/en/about-claude/pricing}, accessed Nov.
+  2026.
+
+\bibitem{temporal-workflow}
+{Temporal Technologies}, ``Temporal workflow definition,''
+  \url{https://docs.temporal.io/workflow-definition}, accessed Nov. 2026.
+
+\bibitem{dbos-workflow}
+{DBOS, Inc.}, ``Workflows,''
+  \url{https://docs.dbos.dev/python/tutorials/workflow-tutorial}, accessed Nov.
+  2026.
+
+\bibitem{langgraph-functional}
+{LangChain}, ``Functional {API} overview ({LangGraph}),''
+  \url{https://docs.langchain.com/oss/python/langgraph/functional-api},
+  accessed Nov. 2026.
+
+\bibitem{wu2026saferesume}
+G.~Wu, D.~Li, K.~Jiang, J.~Niu, C.~Wang, and Y.~Zhang, ``Safe to resume?
+  {B}reaking execution continuity of agent execution via rollback,'' 2026,
+  arXiv:2608.29381.
+
+\bibitem{li2026exactlyonce}
+J.~Li, ``Where does exactly-once live? {M}odel, harness, and tool-contract
+  effects on duplicate side effects in {LLM} agents,'' 2026, arXiv:2609.29095.
+
+\bibitem{burckhardt2021}
+S.~Burckhardt, C.~Gillum, D.~Justo, K.~Kallas, C.~McMahon, and C.~S.
+  Meiklejohn, ``Durable functions: Semantics for stateful serverless,''
+  \emph{Proceedings of the ACM on Programming Languages}, vol.~5, no. OOPSLA,
+  pp. 1--27, 2021.
+
+\bibitem{elnozahy2002}
+E.~N. Elnozahy, L.~Alvisi, Y.-M. Wang, and D.~B. Johnson, ``A survey of
+  rollback-recovery protocols in message-passing systems,'' \emph{ACM Computing
+  Surveys}, vol.~34, no.~3, pp. 375--408, 2002.
+
+\bibitem{birrell1984}
+A.~D. Birrell and B.~J. Nelson, ``Implementing remote procedure calls,''
+  \emph{ACM Transactions on Computer Systems}, vol.~2, no.~1, pp. 39--59, 1984.
+
+\bibitem{saltzer1984}
+J.~H. Saltzer, D.~P. Reed, and D.~D. Clark, ``End-to-end arguments in system
+  design,'' \emph{ACM Transactions on Computer Systems}, vol.~2, no.~4, pp.
+  277--288, 1984.
+
+\bibitem{helland2012}
+P.~Helland, ``Idempotence is not a medical condition,'' \emph{ACM Queue},
+  vol.~10, no.~4, pp. 30--46, 2012.
+
+\bibitem{khan2026resume}
+S.~Khan, ``Resume means resume: A machine-checked conformance contract for
+  checkpoint, interrupt, and resume semantics in workflow persistence layers,''
+  2026, arXiv:2608.03836.
+
+\bibitem{zheng2026acrfence}
+Y.~Zheng, Y.~Yang, W.~Zhang, and A.~Quinn, ``{ACRFence}: Preventing semantic
+  rollback attacks in agent checkpoint-restore,'' 2026, arXiv:2603.20625.
+
+\bibitem{tan2026agentchaos}
+G.~Tan, Z.~Sun, J.~Shi, T.~Zhang, Z.~He, Q.~Wu, S.~Liang, W.~Sun, J.~He,
+  P.~Chen, C.~Zhang, L.~K. Shar, and D.~Lo, ``{AgentChaos}: Chaos engineering
+  for agent systems via programmatic fault injection,'' 2026, arXiv:2608.06790.
+
+\bibitem{jia2026masfire}
+J.~Jia, Z.~Deng, Z.~Chen, Y.~Wang, and Z.~Zheng, ``{MAS-FIRE}: Fault injection
+  and reliability evaluation for {LLM}-based multi-agent systems,'' 2026,
+  arXiv:2602.19843.
+
+\bibitem{gupta2026reliabilitybench}
+A.~Gupta, ``{ReliabilityBench}: Evaluating {LLM} agent reliability under
+  production-like stress conditions,'' 2026, arXiv:2601.06112.
+
+\bibitem{mei2025aios}
+K.~Mei \emph{et~al.}, ``{AIOS}: {LLM} agent operating system,'' in
+  \emph{Conference on Language Modeling (COLM)}, 2025.
+
+\bibitem{zhang2026libos}
+Y.~Zhang, ``Agent {libOS}: A runtime substrate for capability-controlled
+  self-evolving {LLM} agents,'' 2026, arXiv:2606.03895.
+
+\bibitem{pai2026token}
+S.~Pai, ``Never waste a token,''
+  \url{https://sunilpai.dev/posts/never-waste-a-token/}, 2026, accessed Nov.
+  2026.
+
+\bibitem{inngest-infer}
+{Inngest}, ``{AI} inference,''
+  \url{https://www.inngest.com/docs/features/inngest-functions/steps-workflows/step-ai-orchestration},
+  2026, accessed Nov. 2026.
+
+\bibitem{openai-background}
+{OpenAI}, ``Background mode,''
+  \url{https://developers.openai.com/api/docs/guides/background}, 2026,
+  accessed Nov. 2026.
+
+\bibitem{daari-idem}
+{daari contributors}, ``feat(gateway): Honor {Idempotency-Key} on chat
+  completions and {Responses},''
+  \url{https://github.com/naveenreddyalka/daari/issues/714}, 2026, accessed
+  Oct. 2026.
+
+\bibitem{portkey-cache}
+{Portkey}, ``Return repeat requests from cache,''
+  \url{https://portkey.ai/docs/guides/getting-started/return-repeat-requests-from-cache},
+  accessed Nov. 2026.
+
+\bibitem{pillai2014alice}
+T.~S. Pillai, V.~Chidambaram, R.~Alagappan, S.~Al-Kiswany, A.~C.
+  Arpaci-Dusseau, and R.~H. Arpaci-Dusseau, ``All file systems are not created
+  equal: On the complexity of crafting crash-consistent applications,'' in
+  \emph{Proc. 11th USENIX Symposium on Operating Systems Design and
+  Implementation (OSDI)}, 2014, pp. 433--448.
+
+\bibitem{jia2011mutation}
+Y.~Jia and M.~Harman, ``An analysis and survey of the development of mutation
+  testing,'' \emph{IEEE Transactions on Software Engineering}, vol.~37, no.~5,
+  pp. 649--678, 2011.
+
+\bibitem{systemd-kill}
+{The systemd project}, ``systemd.kill: Process killing procedure
+  configuration,''
+  \url{https://www.freedesktop.org/software/systemd/man/latest/systemd.kill.html},
+  accessed Nov. 2026.
+
+\end{thebibliography}
+
+\end{document}

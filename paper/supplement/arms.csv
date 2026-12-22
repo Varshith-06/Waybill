@@ -1,0 +1,506 @@
+study,arm,drawn,kept,kept_failed,kept_in_flight,redrawn_finished-before-kill,redrawn_late,redrawn_never-started,redrawn_no-agent,redrawn_no-courier,redrawn_provider-error,redrawn_quota-gap,redrawn_resume-timeout
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [agentos, key]",12,10,0,6,2,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [agentos, no key]",12,12,0,12,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [autogen, key]",23,10,0,9,13,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [autogen, no key]",23,12,0,10,11,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [crewai, key]",11,9,0,8,0,0,0,0,0,0,1,1
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [crewai, no key]",11,10,0,7,0,0,0,0,0,0,1,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [crewai-checkpoint, key]",10,10,0,9,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [crewai-checkpoint, no key]",10,10,0,8,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [crewai-guarded, key]",10,10,0,8,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [crewai-guarded, no key]",10,10,0,9,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [dbos, key]",10,10,0,5,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [dbos, no key]",10,10,0,5,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [langgraph-loop, key]",11,9,0,9,0,0,0,0,0,0,1,1
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [langgraph-loop, no key]",11,11,0,10,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [langgraph-node, key]",11,11,0,6,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [langgraph-node, no key]",11,10,0,8,1,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [prefect, key]",10,10,0,6,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [prefect, no key]",10,10,0,7,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [temporal, key]",12,10,0,7,2,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-120b.jsonl [temporal, no key]",12,12,0,10,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [agentos, key]",10,10,0,10,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [agentos, no key]",10,10,0,10,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [autogen, key]",10,10,0,10,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [autogen, no key]",10,10,0,9,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [crewai, key]",12,10,0,6,0,0,0,0,0,0,0,2
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [crewai, no key]",12,12,0,6,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [crewai-checkpoint, key]",10,10,0,8,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [crewai-checkpoint, no key]",10,10,0,9,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [crewai-guarded, key]",10,10,0,8,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [crewai-guarded, no key]",10,10,0,10,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [dbos, key]",10,10,0,8,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [dbos, no key]",10,10,0,10,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [langgraph-loop, key]",11,9,0,9,1,0,0,0,0,0,1,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [langgraph-loop, no key]",11,11,0,9,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [langgraph-node, key]",10,10,0,9,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [langgraph-node, no key]",10,10,0,9,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [prefect, key]",40,10,0,7,30,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [prefect, no key]",40,11,0,7,29,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [temporal, key]",10,10,0,9,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-gpt-oss-20b.jsonl [temporal, no key]",10,10,0,8,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [agentos, key]",10,10,0,6,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [agentos, no key]",10,10,0,7,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [autogen, key]",10,10,0,8,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [autogen, no key]",10,10,0,7,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [crewai, key]",11,10,0,6,0,0,0,0,0,1,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [crewai, no key]",12,9,0,6,0,0,0,0,0,2,1,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [crewai-checkpoint, key]",10,10,0,9,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [crewai-checkpoint, no key]",10,10,0,6,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [crewai-guarded, key]",10,10,0,7,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [crewai-guarded, no key]",10,10,0,5,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [dbos, key]",35,11,0,6,23,0,0,0,0,1,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [dbos, no key]",35,10,0,5,22,0,0,0,0,3,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [langgraph-loop, key]",10,10,0,10,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [langgraph-loop, no key]",10,10,0,6,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [langgraph-node, key]",13,10,0,9,3,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [langgraph-node, no key]",13,10,0,8,3,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [prefect, key]",10,10,0,7,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [prefect, no key]",10,10,0,4,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [temporal, key]",10,10,0,10,0,0,0,0,0,0,0,0
+Framework survey,"real/real-main-qwen3.8-27b.jsonl [temporal, no key]",10,10,0,7,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [agentos, key]",30,30,0,21,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [agentos, no key]",31,30,0,19,0,1,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [autogen, key]",31,30,0,21,0,1,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [autogen, no key]",31,30,0,20,0,1,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [crewai, key]",30,30,0,21,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [crewai, no key]",30,30,0,20,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [crewai-checkpoint, key]",30,30,0,24,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [crewai-checkpoint, no key]",30,30,0,21,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [crewai-guarded, key]",30,30,0,18,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [crewai-guarded, no key]",30,30,0,20,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [dbos, key]",30,30,0,19,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [dbos, no key]",30,30,0,19,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [langgraph-loop, key]",30,30,0,22,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [langgraph-loop, no key]",30,30,0,20,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [langgraph-node, key]",30,30,0,23,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [langgraph-node, no key]",30,30,0,20,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [prefect, key]",30,30,0,22,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [prefect, no key]",30,30,0,21,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [temporal, key]",30,30,0,21,0,0,0,0,0,0,0,0
+Framework survey,"standin/main.jsonl [temporal, no key]",30,30,0,23,0,0,0,0,0,0,0,0
+Signal fields,v2/signals/standin.jsonl [dbos],30,30,0,23,0,0,0,0,0,0,0,0
+Signal fields,v2/signals/standin.jsonl [langgraph-node],30,30,0,24,0,0,0,0,0,0,0,0
+Signal fields,v2/signals/standin.jsonl [prefect],30,30,0,26,0,0,0,0,0,0,0,0
+Signal fields,v2/signals/standin.jsonl [temporal],30,30,0,21,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.1.jsonl [agentos],20,20,0,11,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.1.jsonl [dbos],20,20,0,12,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.1.jsonl [langgraph-node],20,20,0,13,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.3.jsonl [agentos],20,20,0,9,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.3.jsonl [dbos],20,20,0,6,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.3.jsonl [langgraph-node],20,20,0,10,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.9.jsonl [agentos],20,20,0,4,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.9.jsonl [dbos],20,20,0,4,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.9.jsonl [langgraph-node],20,20,0,4,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.jsonl [agentos],20,20,0,19,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.jsonl [dbos],20,20,0,19,0,0,0,0,0,0,0,0
+Window sweep,real/real-sweep-T0.jsonl [langgraph-node],20,20,0,20,0,0,0,0,0,0,0,0
+Window sweep,standin/sweep-T0.3.jsonl [agentos],21,20,0,11,0,1,0,0,0,0,0,0
+Window sweep,standin/sweep-T0.3.jsonl [dbos],20,20,0,12,0,0,0,0,0,0,0,0
+Window sweep,standin/sweep-T0.3.jsonl [langgraph-node],20,20,0,11,0,0,0,0,0,0,0,0
+Window sweep,standin/sweep-T0.9.jsonl [agentos],20,20,0,4,0,0,0,0,0,0,0,0
+Window sweep,standin/sweep-T0.9.jsonl [dbos],20,20,0,3,0,0,0,0,0,0,0,0
+Window sweep,standin/sweep-T0.9.jsonl [langgraph-node],20,20,0,3,0,0,0,0,0,0,0,0
+Window sweep,standin/sweep-T0.jsonl [agentos],20,20,0,19,0,0,0,0,0,0,0,0
+Window sweep,standin/sweep-T0.jsonl [dbos],20,20,0,17,0,0,0,0,0,0,0,0
+Window sweep,standin/sweep-T0.jsonl [langgraph-node],20,20,0,16,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/agentos-nofp.jsonl,20,20,0,14,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/agentos.jsonl,20,20,0,9,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/frameworks.jsonl [autogen],20,20,0,16,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/frameworks.jsonl [crewai-checkpoint],20,20,0,15,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/frameworks.jsonl [crewai],20,20,0,14,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/frameworks.jsonl [dbos-arg],20,20,0,18,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/frameworks.jsonl [langgraph-func],20,20,0,18,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/frameworks.jsonl [langgraph-node],20,20,0,11,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/frameworks.jsonl [prefect-arg],20,20,0,17,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/frameworks.jsonl [temporal-arg],20,20,0,16,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/in-unit.jsonl [dbos],20,20,0,15,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/in-unit.jsonl [temporal],20,20,0,16,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/unchanged.jsonl [dbos-arg],20,20,0,15,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/unchanged.jsonl [langgraph-func],20,20,0,13,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/unchanged.jsonl [prefect-arg],20,20,0,15,0,0,0,0,0,0,0,0
+Changed prompts,v2/drift-frameworks/unchanged.jsonl [temporal-arg],20,20,0,16,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/agent-adopt-no.jsonl [key],30,30,0,25,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/agent-adopt-no.jsonl [no key],30,30,0,23,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/agent-adopt-yes.jsonl [key],30,30,0,21,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/agent-adopt-yes.jsonl [no key],30,30,0,23,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/courier-contained.jsonl [key],30,30,0,25,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/courier-contained.jsonl [no key],30,30,0,22,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/courier-off.jsonl [key],30,30,0,26,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/courier-off.jsonl [no key],30,30,0,23,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/courier-on.jsonl [key],30,30,0,21,0,0,0,0,0,0,0,0
+Mechanisms,v2/linux/courier-on.jsonl [no key],30,30,0,23,0,0,0,0,0,0,0,0
+Mechanisms,v2/multi/cohere-command-r7b/agent-adopt-no.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Mechanisms,v2/multi/cohere-command-r7b/agent-adopt-yes.jsonl,11,10,0,9,1,0,0,0,0,0,0,0
+Mechanisms,v2/multi/cohere-command-r7b/courier-contained.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Mechanisms,v2/multi/cohere-command-r7b/courier-off.jsonl,11,10,0,10,1,0,0,0,0,0,0,0
+Mechanisms,v2/multi/cohere-command-r7b/courier-on.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Mechanisms,v2/multi/gemini-3.5-flash-lite/agent-adopt-no.jsonl,11,10,0,7,1,0,0,0,0,0,0,0
+Mechanisms,v2/multi/gemini-3.5-flash-lite/agent-adopt-yes.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Mechanisms,v2/multi/gemini-3.5-flash-lite/courier-contained.jsonl,12,10,0,7,1,0,0,0,0,1,0,0
+Mechanisms,v2/multi/gemini-3.5-flash-lite/courier-off.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Mechanisms,v2/multi/gemini-3.5-flash-lite/courier-on.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/agent-adopt-no.jsonl [key],10,10,0,6,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/agent-adopt-no.jsonl [no key],10,10,0,8,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/agent-adopt-yes.jsonl [key],10,10,0,4,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/agent-adopt-yes.jsonl [no key],10,10,0,6,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/courier-contained.jsonl [key],10,10,0,8,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/courier-contained.jsonl [no key],10,10,0,4,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/courier-off.jsonl [key],10,10,0,7,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/courier-off.jsonl [no key],10,10,0,7,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/courier-on.jsonl [key],10,10,0,8,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/allam/courier-on.jsonl [no key],10,10,0,8,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/gpt-oss-120b/agent-adopt-no.jsonl,16,15,0,12,1,0,0,0,0,0,0,0
+Mechanisms,v2/real/gpt-oss-120b/agent-adopt-yes.jsonl,15,15,0,12,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/gpt-oss-120b/courier-off.jsonl,17,15,0,11,2,0,0,0,0,0,0,0
+Mechanisms,v2/real/gpt-oss-120b/courier-on.jsonl,15,15,0,10,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/qwen3.8-27b/agent-adopt-no.jsonl,15,15,0,8,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/qwen3.8-27b/agent-adopt-yes.jsonl,15,15,0,13,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/qwen3.8-27b/courier-off.jsonl,15,15,0,12,0,0,0,0,0,0,0,0
+Mechanisms,v2/real/qwen3.8-27b/courier-on.jsonl,15,15,0,11,0,0,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/agent-adopt-no.jsonl [key],30,30,0,21,0,0,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/agent-adopt-no.jsonl [no key],31,30,0,18,0,1,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/agent-adopt-yes.jsonl [key],30,30,0,19,0,0,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/agent-adopt-yes.jsonl [no key],30,30,0,24,0,0,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/courier-contained.jsonl [key],31,30,0,13,1,0,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/courier-contained.jsonl [no key],30,30,0,17,0,0,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/courier-off.jsonl [key],30,30,0,25,0,0,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/courier-off.jsonl [no key],30,30,0,21,0,0,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/courier-on.jsonl [key],30,30,0,12,0,0,0,0,0,0,0,0
+Mechanisms,v2/windows/fix/courier-on.jsonl [no key],30,30,0,11,0,0,0,0,0,0,0,0
+Long calls,v2/long/L10/agent-adopt-no.jsonl,20,20,0,20,0,0,0,0,0,0,0,0
+Long calls,v2/long/L10/agent-adopt-yes.jsonl,40,40,0,40,0,0,0,0,0,0,0,0
+Long calls,v2/long/L10/courier-contained.jsonl,20,20,0,19,0,0,0,0,0,0,0,0
+Long calls,v2/long/L10/courier-off.jsonl,20,20,0,20,0,0,0,0,0,0,0,0
+Long calls,v2/long/L10/courier-on.jsonl,40,40,0,39,0,0,0,0,0,0,0,0
+Long calls,v2/long/L30/agent-adopt-no.jsonl,20,20,0,20,0,0,0,0,0,0,0,0
+Long calls,v2/long/L30/agent-adopt-yes.jsonl,40,40,0,40,0,0,0,0,0,0,0,0
+Long calls,v2/long/L30/courier-contained.jsonl,20,20,0,20,0,0,0,0,0,0,0,0
+Long calls,v2/long/L30/courier-off.jsonl,20,20,0,20,0,0,0,0,0,0,0,0
+Long calls,v2/long/L30/courier-on.jsonl,40,40,0,38,0,0,0,0,0,0,0,0
+Long calls,v2/long/linux/L10-agent-adopt-yes.jsonl,42,40,0,37,0,2,0,0,0,0,0,0
+Long calls,v2/long/linux/L10-courier-contained.jsonl,21,20,0,19,0,1,0,0,0,0,0,0
+Long calls,v2/long/linux/L10-courier-on.jsonl,40,40,0,39,0,0,0,0,0,0,0,0
+Long calls,v2/long/linux/L30-agent-adopt-yes.jsonl,42,40,0,38,0,2,0,0,0,0,0,0
+Long calls,v2/long/linux/L30-courier-contained.jsonl,21,20,0,19,0,1,0,0,0,0,0,0
+Long calls,v2/long/linux/L30-courier-on.jsonl,41,40,0,38,0,1,0,0,0,0,0,0
+Long calls,v2/long/real/cohere-command-r7b/courier-contained.jsonl,21,6,0,6,6,0,0,0,0,9,0,0
+Long calls,v2/long/real/cohere-command-r7b/courier-off.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Long calls,v2/long/real/cohere-command-r7b/courier-on.jsonl,15,15,0,14,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/before-journal--agent--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/before-journal--runtime--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/before-journal--runtime--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/call-starting--agent--courier-off--adopt-no.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/call-starting--agent--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/call-starting--both--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/call-starting--courier--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/call-starting--runtime--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/call-starting--runtime--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/dispatched--runtime--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/intent-written--agent--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/intent-written--runtime--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/intent-written--runtime--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/journaled--agent--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/journaled--runtime--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/journaled--runtime--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/reply-received--agent--courier-off--adopt-no.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/reply-received--agent--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/reply-received--both--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/reply-received--courier--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/reply-received--runtime--courier-off--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Step kills,v2/barriers/reply-received--runtime--courier-on--adopt-yes.jsonl,15,15,0,0,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/adopted-reply-dropped/adoption-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/adopted-reply-dropped/adoption.jsonl,10,10,0,5,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/adopted-reply-dropped/courier-killed-alone.jsonl,14,10,0,8,0,0,0,0,4,0,0,0
+Seeded bugs,v2/mutants/adopted-reply-dropped/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/adopted-reply-dropped/couriers.jsonl,10,10,0,6,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/adopted-reply-dropped/no-couriers.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/clean/adoption-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/clean/adoption.jsonl,10,10,0,5,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/clean/courier-killed-alone.jsonl,14,10,0,6,0,0,0,0,4,0,0,0
+Seeded bugs,v2/mutants/clean/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/clean/couriers-long-calls.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/clean/couriers-longer-calls.jsonl,11,10,0,10,0,1,0,0,0,0,0,0
+Seeded bugs,v2/mutants/clean/couriers.jsonl,10,10,0,7,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/clean/no-couriers.jsonl,10,10,0,4,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-lock-not-held/adoption-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-lock-not-held/adoption.jsonl,11,10,0,6,0,1,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-lock-not-held/courier-killed-alone.jsonl,14,10,0,8,0,0,0,0,4,0,0,0
+Seeded bugs,v2/mutants/courier-lock-not-held/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-lock-not-held/couriers-long-calls.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-lock-not-held/couriers-longer-calls.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-lock-not-held/couriers.jsonl,10,10,0,7,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-lock-not-held/no-couriers.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-loss-not-flagged/adoption-changed-prompt.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-loss-not-flagged/adoption.jsonl,10,10,0,4,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-loss-not-flagged/courier-killed-alone.jsonl,14,10,0,8,0,0,0,0,4,0,0,0
+Seeded bugs,v2/mutants/courier-loss-not-flagged/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-loss-not-flagged/couriers.jsonl,11,10,0,5,1,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-loss-not-flagged/no-couriers.jsonl,10,10,0,7,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-stays-in-the-runtime/adoption-changed-prompt.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-stays-in-the-runtime/adoption.jsonl,11,10,0,6,0,0,0,1,0,0,0,0
+Seeded bugs,v2/mutants/courier-stays-in-the-runtime/courier-killed-alone.jsonl,18,10,0,9,0,0,0,0,8,0,0,0
+Seeded bugs,v2/mutants/courier-stays-in-the-runtime/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-stays-in-the-runtime/couriers.jsonl,10,10,0,4,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/courier-stays-in-the-runtime/no-couriers.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/intent-settled-too-early/adoption-changed-prompt.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/intent-settled-too-early/adoption.jsonl,10,10,0,6,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/intent-settled-too-early/courier-killed-alone.jsonl,14,10,0,9,0,0,0,0,4,0,0,0
+Seeded bugs,v2/mutants/intent-settled-too-early/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/intent-settled-too-early/couriers.jsonl,10,10,0,5,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/intent-settled-too-early/no-couriers.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/old-reply-for-new-prompt/adoption-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/old-reply-for-new-prompt/adoption.jsonl,10,10,0,4,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/old-reply-for-new-prompt/courier-killed-alone.jsonl,14,10,0,8,0,0,0,0,4,0,0,0
+Seeded bugs,v2/mutants/old-reply-for-new-prompt/couriers-changed-prompt.jsonl,10,10,0,7,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/old-reply-for-new-prompt/couriers.jsonl,10,10,0,3,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/old-reply-for-new-prompt/no-couriers.jsonl,10,10,0,6,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/re-issue-not-flagged/adoption-changed-prompt.jsonl,10,10,0,7,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/re-issue-not-flagged/adoption.jsonl,10,10,0,6,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/re-issue-not-flagged/courier-killed-alone.jsonl,13,10,0,7,0,0,0,0,3,0,0,0
+Seeded bugs,v2/mutants/re-issue-not-flagged/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/re-issue-not-flagged/couriers.jsonl,10,10,0,5,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/re-issue-not-flagged/no-couriers.jsonl,10,10,0,6,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/reply-of-the-previous-call/adoption-changed-prompt.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/reply-of-the-previous-call/adoption.jsonl,10,10,0,7,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/reply-of-the-previous-call/courier-killed-alone.jsonl,15,10,0,8,0,0,0,0,5,0,0,0
+Seeded bugs,v2/mutants/reply-of-the-previous-call/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/reply-of-the-previous-call/couriers.jsonl,10,10,0,6,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/reply-of-the-previous-call/no-couriers.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/running-courier-taken-as-unsent/adoption-changed-prompt.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/running-courier-taken-as-unsent/adoption.jsonl,10,10,0,6,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/running-courier-taken-as-unsent/courier-killed-alone.jsonl,14,10,0,8,0,0,0,0,4,0,0,0
+Seeded bugs,v2/mutants/running-courier-taken-as-unsent/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/running-courier-taken-as-unsent/couriers-long-calls.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/running-courier-taken-as-unsent/couriers-longer-calls.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/running-courier-taken-as-unsent/couriers.jsonl,10,10,0,7,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/running-courier-taken-as-unsent/no-couriers.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/spare-exit-not-retried/adoption-changed-prompt.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/spare-exit-not-retried/adoption.jsonl,10,10,0,5,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/spare-exit-not-retried/courier-killed-alone.jsonl,14,10,0,7,0,0,0,0,4,0,0,0
+Seeded bugs,v2/mutants/spare-exit-not-retried/couriers-changed-prompt.jsonl,10,10,0,8,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/spare-exit-not-retried/couriers.jsonl,10,10,0,5,0,0,0,0,0,0,0,0
+Seeded bugs,v2/mutants/spare-exit-not-retried/no-couriers.jsonl,10,10,0,9,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/fix-agent-adopt-no.jsonl [key],30,30,0,22,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/fix-agent-adopt-no.jsonl [no key],30,30,0,23,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/fix-agent-adopt-yes.jsonl [key],30,29,0,20,0,1,0,0,0,0,0,0
+Set aside,agentos-fix/fix-agent-adopt-yes.jsonl [no key],30,30,0,23,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/fix-courier-contained.jsonl [key],30,30,0,20,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/fix-courier-contained.jsonl [no key],30,30,0,20,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/fix-courier-off.jsonl [key],30,29,0,23,1,0,0,0,0,0,0,0
+Set aside,agentos-fix/fix-courier-off.jsonl [no key],30,29,0,17,0,1,0,0,0,0,0,0
+Set aside,agentos-fix/fix-courier-on.jsonl [key],30,30,0,17,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/fix-courier-on.jsonl [no key],30,30,0,15,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-agent-adopt-no.jsonl [key],30,30,0,20,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-agent-adopt-no.jsonl [no key],30,30,0,25,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-agent-adopt-yes.jsonl [key],30,29,0,19,0,1,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-agent-adopt-yes.jsonl [no key],30,30,0,20,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-courier-contained.jsonl [key],30,28,0,17,0,2,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-courier-contained.jsonl [no key],30,29,0,20,0,1,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-courier-off.jsonl [key],30,30,0,24,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-courier-off.jsonl [no key],30,30,0,19,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-courier-on.jsonl [key],30,30,0,25,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/linux/fix-courier-on.jsonl [no key],30,28,0,21,0,2,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-agent-adopt-no.jsonl [key],10,10,0,8,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-agent-adopt-no.jsonl [no key],10,10,0,6,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-agent-adopt-yes.jsonl [key],10,10,0,6,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-agent-adopt-yes.jsonl [no key],10,10,0,7,0,0,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-courier-contained.jsonl [key],12,10,0,7,2,0,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-courier-contained.jsonl [no key],12,11,0,5,1,0,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-courier-off.jsonl [key],16,10,0,9,6,0,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-courier-off.jsonl [no key],16,14,0,10,2,0,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-courier-on.jsonl [key],18,13,0,11,5,0,0,0,0,0,0,0
+Set aside,agentos-fix/real-fix-courier-on.jsonl [no key],18,10,0,7,8,0,0,0,0,0,0,0
+Set aside,v2/long/real/gemini-3.5-flash-lite/agent-adopt-yes.jsonl,4,0,0,0,0,0,0,0,0,4,0,0
+Set aside,v2/long/real/gemini-3.5-flash-lite/courier-off.jsonl,26,0,0,0,0,0,0,0,0,26,0,0
+Set aside,v2/multi/bazaarlink-qwen3.7-flash/agent-adopt-no.jsonl,11,1,0,1,0,0,0,0,0,0,0,10
+Set aside,v2/windows/kill/courier-before-flag-fix.jsonl,43,30,0,26,0,0,0,0,13,0,0,0
+Set aside,v2/windows/parallel/x8-on-before-spare-fix.jsonl,20,20,1,19,0,0,0,0,0,0,0,0
+Not in the paper,real/real-chain.jsonl [crewai],20,20,0,13,0,0,0,0,0,0,0,0
+Not in the paper,real/real-chain.jsonl [langgraph-loop],20,20,0,13,0,0,0,0,0,0,0,0
+Not in the paper,"real/real-e2e.jsonl [dbos, key]",25,21,0,18,1,0,0,0,0,3,0,0
+Not in the paper,"real/real-e2e.jsonl [dbos, no key]",25,22,0,22,0,0,0,0,0,3,0,0
+Not in the paper,"real/real-e2e.jsonl [langgraph-node, key]",25,21,0,18,4,0,0,0,0,0,0,0
+Not in the paper,"real/real-e2e.jsonl [langgraph-node, no key]",25,22,0,19,3,0,0,0,0,0,0,0
+Not in the paper,real/real-n12.jsonl [crewai],20,20,0,9,0,0,0,0,0,0,0,0
+Not in the paper,real/real-n12.jsonl [dbos],25,20,0,3,5,0,0,0,0,0,0,0
+Not in the paper,real/real-n12.jsonl [langgraph-loop],20,20,0,9,0,0,0,0,0,0,0,0
+Not in the paper,real/real-n12.jsonl [langgraph-node],20,20,0,8,0,0,0,0,0,0,0,0
+Not in the paper,standin/crewai-1.15.2.jsonl,20,20,0,16,0,0,0,0,0,0,0,0
+Not in the paper,standin/detect.jsonl [dbos],30,30,0,22,0,0,0,0,0,0,0,0
+Not in the paper,standin/detect.jsonl [temporal],30,30,0,22,0,0,0,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [agentos],30,30,0,28,0,0,0,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [autogen],30,30,0,21,0,0,0,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [crewai-checkpoint],60,30,0,25,0,0,30,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [crewai-guarded],60,30,0,20,0,0,30,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [crewai],60,30,0,18,0,0,30,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [dbos],30,30,0,23,0,0,0,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [langgraph-loop],30,30,0,24,0,0,0,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [langgraph-node],30,30,0,21,0,0,0,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [prefect],30,30,0,24,0,0,0,0,0,0,0,0
+Limits,gateway/gateway-none.jsonl [temporal],30,30,0,25,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [agentos, key]",30,30,0,20,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [agentos, no key]",8,8,0,4,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [autogen, key]",30,30,0,23,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [autogen, no key]",7,7,0,4,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [crewai, key]",38,30,0,17,0,0,8,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [crewai, no key]",8,0,0,0,0,0,8,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [crewai-checkpoint, key]",38,30,0,23,0,0,8,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [crewai-checkpoint, no key]",8,0,0,0,0,0,8,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [crewai-guarded, key]",38,30,0,17,0,0,8,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [crewai-guarded, no key]",8,0,0,0,0,0,8,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [dbos, key]",30,30,0,18,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [dbos, no key]",8,8,0,5,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [langgraph-loop, key]",30,30,0,17,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [langgraph-loop, no key]",8,8,0,6,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [langgraph-node, key]",30,30,0,19,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [langgraph-node, no key]",8,8,0,6,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [prefect, key]",30,30,0,21,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [prefect, no key]",7,7,0,5,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [temporal, key]",30,30,0,21,0,0,0,0,0,0,0,0
+Limits,"gateway/gateway.jsonl [temporal, no key]",8,8,0,5,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [agentos],10,10,0,8,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [autogen],10,10,0,9,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [crewai-checkpoint],10,10,0,5,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [crewai-guarded],10,10,0,4,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [crewai],10,10,0,7,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [dbos],10,10,0,6,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [langgraph-loop],10,10,0,4,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [langgraph-node],10,10,0,5,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [prefect],10,10,0,5,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-off.jsonl [temporal],10,10,0,7,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [agentos],10,10,0,9,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [autogen],10,10,0,7,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [crewai-checkpoint],10,10,0,6,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [crewai-guarded],10,10,0,6,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [crewai],10,10,0,6,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [dbos],10,10,0,6,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [langgraph-loop],10,10,0,8,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [langgraph-node],10,10,0,8,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [prefect],10,10,0,8,0,0,0,0,0,0,0,0
+Limits,gateway/real-gw-allam-on.jsonl [temporal],10,10,0,7,0,0,0,0,0,0,0,0
+Limits,standin/n12.jsonl [crewai],20,20,0,12,0,0,0,0,0,0,0,0
+Limits,standin/n12.jsonl [dbos],20,20,0,15,0,0,0,0,0,0,0,0
+Limits,standin/n12.jsonl [langgraph-loop],20,20,0,17,0,0,0,0,0,0,0,0
+Limits,standin/n12.jsonl [langgraph-node],20,20,0,16,0,0,0,0,0,0,0,0
+Limits,v2/cache/coalesce-L0.3.jsonl [agentos],20,20,0,11,0,0,0,0,0,0,0,0
+Limits,v2/cache/coalesce-L0.3.jsonl [autogen],20,20,0,13,0,0,0,0,0,0,0,0
+Limits,v2/cache/coalesce-L0.3.jsonl [dbos],20,20,0,14,0,0,0,0,0,0,0,0
+Limits,v2/cache/coalesce-L0.3.jsonl [langgraph-node],20,20,0,15,0,0,0,0,0,0,0,0
+Limits,v2/cache/coalesce-L0.3.jsonl [prefect],20,20,0,16,0,0,0,0,0,0,0,0
+Limits,v2/cache/coalesce-L0.3.jsonl [temporal],20,20,0,18,0,0,0,0,0,0,0,0
+Limits,v2/cache/coalesce-L3.jsonl [agentos],20,20,0,17,0,0,0,0,0,0,0,0
+Limits,v2/cache/coalesce-L3.jsonl [dbos],20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/cache/coalesce-L3.jsonl [langgraph-node],20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/cache/plain-L0.3.jsonl [agentos],20,20,0,16,0,0,0,0,0,0,0,0
+Limits,v2/cache/plain-L0.3.jsonl [autogen],20,20,0,17,0,0,0,0,0,0,0,0
+Limits,v2/cache/plain-L0.3.jsonl [dbos],20,20,0,14,0,0,0,0,0,0,0,0
+Limits,v2/cache/plain-L0.3.jsonl [langgraph-node],20,20,0,15,0,0,0,0,0,0,0,0
+Limits,v2/cache/plain-L0.3.jsonl [prefect],20,20,0,11,0,0,0,0,0,0,0,0
+Limits,v2/cache/plain-L0.3.jsonl [temporal],20,20,0,13,0,0,0,0,0,0,0,0
+Limits,v2/cache/plain-L3.jsonl [agentos],20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/cache/plain-L3.jsonl [dbos],20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/cache/plain-L3.jsonl [langgraph-node],20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/host/courier-durable.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/host/courier.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/host/no-courier.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/kernel-kill/courier-off.jsonl,30,30,0,21,0,0,0,0,0,0,0,0
+Limits,v2/kernel-kill/courier-on.jsonl,30,30,0,18,0,0,0,0,0,0,0,0
+Limits,v2/kernel-kill/linux/courier-off.jsonl,31,30,0,14,0,1,0,0,0,0,0,0
+Limits,v2/kernel-kill/linux/courier-on.jsonl,31,30,0,16,0,1,0,0,0,0,0,0
+Limits,v2/linux/double-courier-on.jsonl,31,30,0,15,0,1,0,0,0,0,0,0
+Limits,v2/linux/drift-agent-tail.jsonl,31,30,0,23,0,1,0,0,0,0,0,0
+Limits,v2/linux/drift-courier-tail.jsonl,30,30,0,19,0,0,0,0,0,0,0,0
+Limits,v2/model/allam/agent-adopt-no.jsonl,20,20,0,15,0,0,0,0,0,0,0,0
+Limits,v2/model/allam/agent-adopt-yes.jsonl,20,20,0,5,0,0,0,0,0,0,0,0
+Limits,v2/model/allam/courier-contained.jsonl,20,20,0,14,0,0,0,0,0,0,0,0
+Limits,v2/model/allam/courier-off.jsonl,20,20,0,14,0,0,0,0,0,0,0,0
+Limits,v2/model/allam/courier-on.jsonl,20,20,0,15,0,0,0,0,0,0,0,0
+Limits,v2/model/linux/agent-adopt-no.jsonl,30,30,0,20,0,0,0,0,0,0,0,0
+Limits,v2/model/linux/agent-adopt-yes.jsonl,31,30,0,22,0,1,0,0,0,0,0,0
+Limits,v2/model/linux/courier-contained.jsonl,32,30,0,20,0,2,0,0,0,0,0,0
+Limits,v2/model/linux/courier-off.jsonl,32,30,0,20,0,2,0,0,0,0,0,0
+Limits,v2/model/linux/courier-on.jsonl,31,30,0,18,0,1,0,0,0,0,0,0
+Limits,v2/model/windows/agent-adopt-no.jsonl,30,30,0,22,0,0,0,0,0,0,0,0
+Limits,v2/model/windows/agent-adopt-yes.jsonl,30,30,0,22,0,0,0,0,0,0,0,0
+Limits,v2/model/windows/courier-contained.jsonl,30,30,0,17,0,0,0,0,0,0,0,0
+Limits,v2/model/windows/courier-off.jsonl,30,30,0,22,0,0,0,0,0,0,0,0
+Limits,v2/model/windows/courier-on.jsonl,30,30,0,20,0,0,0,0,0,0,0,0
+Limits,v2/model/windows/drift-agent-tail.jsonl,30,30,0,21,0,0,0,0,0,0,0,0
+Limits,v2/model/windows/drift-courier-tail.jsonl,30,30,0,18,0,0,0,0,0,0,0,0
+Limits,v2/multi/cohere-command-r7b/dbos.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Limits,v2/multi/cohere-command-r7b/drift-agent-tail.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Limits,v2/multi/cohere-command-r7b/langgraph-loop.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Limits,v2/multi/cohere-command-r7b/langgraph-node.jsonl,10,10,0,10,0,0,0,0,0,0,0,0
+Limits,v2/multi/cohere-command-r7b/temporal.jsonl,11,10,0,10,1,0,0,0,0,0,0,0
+Limits,v2/multi/gemini-3.5-flash-lite/drift-agent-tail.jsonl,30,7,0,7,0,0,0,0,0,23,0,0
+Limits,v2/namespace/courier.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/namespace/keys-no-gateway.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/namespace/no-courier.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/chain-agent.jsonl,20,20,0,7,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/chain-courier.jsonl,20,20,0,12,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/drift-agent-tail-nofp.jsonl,20,20,0,17,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/drift-agent-tail.jsonl,20,20,0,12,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/drift-courier-tail.jsonl,20,20,0,12,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/long-adopt-no.jsonl,10,10,0,6,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/long-adopt-yes.jsonl,10,10,0,7,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/long-courier-off.jsonl,10,10,0,5,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/long-courier-on.jsonl,10,10,0,4,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/long-others.jsonl [dbos],10,10,0,5,0,0,0,0,0,0,0,0
+Limits,v2/real/allam/long-others.jsonl [langgraph-node],10,10,0,7,0,0,0,0,0,0,0,0
+Limits,v2/service/control-group-courier.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/service/control-group-no-courier.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/service/mixed-courier.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/service/process-courier.jsonl,20,20,0,0,0,0,0,0,0,0,0,0
+Limits,v2/task/gemini-3.5-flash-lite/agent-adopt-no.jsonl,10,10,0,5,0,0,0,0,0,0,0,0
+Limits,v2/task/gemini-3.5-flash-lite/agent-adopt-yes.jsonl,11,10,0,5,0,0,0,1,0,0,0,0
+Limits,v2/task/gemini-3.5-flash-lite/courier-off.jsonl,12,10,0,2,1,0,0,0,0,1,0,0
+Limits,v2/task/gemini-3.5-flash-lite/courier-on.jsonl,10,10,0,3,0,0,0,0,0,0,0,0
+Limits,v2/task/standin/agent-adopt-no.jsonl,30,30,0,27,0,0,0,0,0,0,0,0
+Limits,v2/task/standin/agent-adopt-yes.jsonl,30,30,0,23,0,0,0,0,0,0,0,0
+Limits,v2/task/standin/courier-contained.jsonl,30,30,0,24,0,0,0,0,0,0,0,0
+Limits,v2/task/standin/courier-off.jsonl,30,30,0,27,0,0,0,0,0,0,0,0
+Limits,v2/task/standin/courier-on.jsonl,30,30,0,22,0,0,0,0,0,0,0,0
+Limits,v2/windows/double/adopt.jsonl,30,30,0,18,0,0,0,0,0,0,0,0
+Limits,v2/windows/double/courier-off.jsonl,30,30,0,21,0,0,0,0,0,0,0,0
+Limits,v2/windows/double/courier-on.jsonl,30,30,0,18,0,0,0,0,0,0,0,0
+Limits,v2/windows/double/others.jsonl [dbos],30,30,0,19,0,0,0,0,0,0,0,0
+Limits,v2/windows/double/others.jsonl [langgraph-node],30,30,0,21,0,0,0,0,0,0,0,0
+Limits,v2/windows/drift/agent-all.jsonl,30,30,0,22,0,0,0,0,0,0,0,0
+Limits,v2/windows/drift/agent-tail-nofp.jsonl,30,30,0,22,0,0,0,0,0,0,0,0
+Limits,v2/windows/drift/agent-tail.jsonl,30,30,0,21,0,0,0,0,0,0,0,0
+Limits,v2/windows/drift/courier-all.jsonl,30,30,0,18,0,0,0,0,0,0,0,0
+Limits,v2/windows/drift/courier-tail-nofp.jsonl,30,30,0,19,0,0,0,0,0,0,0,0
+Limits,v2/windows/drift/courier-tail.jsonl,30,30,0,16,0,0,0,0,0,0,0,0
+Limits,v2/windows/kill/courier.jsonl,37,30,0,20,0,0,0,0,7,0,0,0
+Limits,v2/windows/kill/gateway.jsonl [autogen],30,30,0,20,0,0,0,0,0,0,0,0
+Limits,v2/windows/kill/gateway.jsonl [dbos],30,30,0,19,0,0,0,0,0,0,0,0
+Limits,v2/windows/kill/gateway.jsonl [langgraph-node],30,30,0,20,0,0,0,0,0,0,0,0
+Limits,v2/windows/kill/temporal-activity.jsonl,30,30,0,20,0,0,0,0,0,0,0,0
+Limits,v2/windows/kill/temporal-workflow.jsonl,30,30,0,21,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L0.1.jsonl [agentos],20,20,0,11,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L0.1.jsonl [dbos],20,20,0,9,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L0.1.jsonl [langgraph-node],20,20,0,12,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L0.1.jsonl [temporal],20,20,0,5,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L1-adopt.jsonl,20,20,0,16,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L1-contained.jsonl,20,20,0,18,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L1-courier.jsonl,20,20,0,16,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L1.jsonl [agentos],20,20,0,17,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L1.jsonl [dbos],20,20,0,19,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L1.jsonl [langgraph-node],20,20,0,18,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L1.jsonl [temporal],20,20,0,19,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L3-adopt.jsonl,20,20,0,19,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L3-contained.jsonl,20,20,0,19,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L3-courier.jsonl,20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L3.jsonl [agentos],20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L3.jsonl [dbos],20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L3.jsonl [langgraph-node],20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/windows/latency/L3.jsonl [temporal],20,19,0,19,0,0,0,0,0,0,0,1
+Limits,v2/windows/n12/adopt-no.jsonl,20,20,0,17,0,0,0,0,0,0,0,0
+Limits,v2/windows/n12/adopt-yes.jsonl,20,20,0,16,0,0,0,0,0,0,0,0
+Limits,v2/windows/n12/courier-off.jsonl,20,20,0,17,0,0,0,0,0,0,0,0
+Limits,v2/windows/n12/courier-on.jsonl,20,20,0,12,0,0,0,0,0,0,0,0
+Limits,v2/windows/parallel/x4-off.jsonl,20,20,0,16,0,0,0,0,0,0,0,0
+Limits,v2/windows/parallel/x4-on.jsonl,20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/windows/parallel/x8-off.jsonl,20,20,0,20,0,0,0,0,0,0,0,0
+Limits,v2/windows/parallel/x8-on.jsonl,20,20,0,14,0,0,0,0,0,0,0,0
