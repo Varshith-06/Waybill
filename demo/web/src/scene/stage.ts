@@ -1,11 +1,12 @@
 import CameraControls from "camera-controls";
 import {
-  BloomEffect, ChromaticAberrationEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, ToneMappingEffect,
+  BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, ToneMappingEffect,
   ToneMappingMode, VignetteEffect,
 } from "postprocessing";
 import * as THREE from "three";
-import { damp } from "./make";
+import { PX, damp } from "./make";
 import { SKY } from "./palette";
+import { Warp } from "./warp";
 import { World, type Anchor, type PartId, type Tone } from "./world";
 
 CameraControls.install({ THREE });
@@ -64,8 +65,8 @@ export class Stage {
   private open = false;
   private moved = false; // the visitor has taken the camera
   private cut = 0; // seconds left on a close-up the page chose itself
-  private split = new ChromaticAberrationEffect({ offset: new THREE.Vector2(), radialModulation: true, modulationOffset: 0.12 });
-  private splitPass: EffectPass;
+  private warp = new Warp();
+  private warpPass: EffectPass;
   private v = new THREE.Vector3();
   private calm: boolean;
   /** Called every frame with where each label belongs on screen. */
@@ -118,9 +119,9 @@ export class Stage {
 
     this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 4 });
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.splitPass = new EffectPass(this.camera, this.split);
-    this.splitPass.enabled = false;
-    this.composer.addPass(this.splitPass);
+    this.warpPass = new EffectPass(this.camera, this.warp);
+    this.warpPass.enabled = false;
+    this.composer.addPass(this.warpPass);
     this.composer.addPass(new EffectPass(this.camera,
       new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.05, luminanceSmoothing: 0.3, intensity: 0.95, radius: 0.7 }),
       new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }),
@@ -231,6 +232,7 @@ export class Stage {
     this.size = { w, h };
     this.renderer.setPixelRatio(this.ratio);
     this.composer.setSize(w, h);
+    PX.value = h * this.ratio;
     this.world.floor.resize(w * this.ratio * 0.5, h * this.ratio * 0.5);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -283,7 +285,7 @@ export class Stage {
     this.world.update(dt, time);
 
     const p = Math.min(1, this.world.powered);
-    this.scene.environmentIntensity = 0.1 + 0.48 * p;
+    this.scene.environmentIntensity = 0.08 + 0.26 * p;
     this.key.intensity = 0.1 + 1.35 * p;
     this.rim.intensity = 0.55 + 1.15 * p;
     this.fill.intensity = 0.1 + 0.32 * p;
@@ -299,8 +301,11 @@ export class Stage {
       this.camera.position.x += Math.sin(time * 71) * k; this.camera.position.y += Math.sin(time * 83) * k;
     }
     const tear = this.calm ? 0 : this.world.flashing;
-    this.splitPass.enabled = tear > 0.02;
-    this.split.offset.setScalar(tear * 0.011);
+    const waves = this.calm ? [] : this.world.shocks.map((s) => {
+      const near = this.v.copy(s.at).distanceTo(this.camera.position); this.v.project(this.camera);
+      return { at: new THREE.Vector2(this.v.x * 0.5 + 0.5, this.v.y * 0.5 + 0.5), radius: (s.age * 17) / near + 0.02, gain: s.gain * Math.exp(-s.age * 3.2) };
+    });
+    this.warpPass.enabled = this.warp.set(waves, tear, this.camera.aspect);
     this.composer.render(dt);
     this.onPins(this.pins()); this.onTags(this.riders());
     this.adapt(raw);

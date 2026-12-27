@@ -2,7 +2,7 @@ import { CircleGeometry, Color, HalfFloatType, Vector3, Vector4, type ShaderMate
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { FLOOR, SKY } from "./palette";
 
-const WAVES = 6, LAMPS = 10;
+const WAVES = 6, LAMPS = 14;
 
 const shader = {
   name: "Floor",

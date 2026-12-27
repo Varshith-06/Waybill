@@ -1,11 +1,12 @@
 import {
-  BoxGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, OctahedronGeometry, ShaderMaterial, Vector3,
+  BoxGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, OctahedronGeometry, ShaderMaterial, Vector3, Vector4,
 } from "three";
 import { damp, spot } from "./make";
 import { FLOOR, LIGHT } from "./palette";
-import { Shell, finer, plates } from "./shell";
+import { Shell } from "./shell";
+import { fracture, gem } from "./solid";
 
-const MAX = 240, ROOM = 60, R = 7.3;
+const MAX = 240, ROOM = 60, R = 7.3, KICKS = 6;
 const LEFT = Math.PI * 0.86, RIGHT = Math.PI * 0.14; // the arc in front, left to right
 
 /**
@@ -21,6 +22,8 @@ export class Journal {
   private tall = new InstancedBufferAttribute(new Float32Array(MAX), 1);
   private born = new InstancedBufferAttribute(new Float32Array(MAX).fill(-1), 1);
   private lit = new InstancedBufferAttribute(new Float32Array(MAX).fill(-99), 1);
+  private kicks = Array.from({ length: KICKS }, () => new Vector4(0, -9, 0, 0));
+  private kick = 0;
   private count = 0;
   private slots = ROOM;
   private pen = 0; // where the writing head is, in bars
@@ -33,40 +36,47 @@ export class Journal {
     const slot = new InstancedBufferAttribute(Float32Array.from({ length: MAX }, (_, i) => i), 1);
     box.setAttribute("aSlot", slot); box.setAttribute("aTall", this.tall); box.setAttribute("aBorn", this.born); box.setAttribute("aLit", this.lit);
     this.bars = new InstancedMesh(box, new ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uSlots: { value: ROOM }, uColor: { value: LIGHT.saved }, uCount: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, uSlots: { value: ROOM }, uColor: { value: LIGHT.saved }, uKick: { value: this.kicks } },
       vertexShader: /* glsl */ `
-        attribute float aSlot, aTall, aBorn, aLit; uniform float uTime, uSlots, uCount;
-        varying vec3 vP; varying float vHot; varying float vHere; varying vec3 vN;
+        attribute float aSlot, aTall, aBorn, aLit; uniform float uTime, uSlots; uniform vec4 uKick[${KICKS}];
+        varying vec3 vP, vSize, vN, vFace; varying float vHot, vHere;
         void main() {
           float age = uTime - aBorn;
           vHere = aBorn < 0.0 ? 0.0 : 1.0;
-          float grow = vHere * (1.0 - exp(-age * 6.0) * cos(age * 15.0));
-          float again = exp(-max(uTime - aLit, 0.0) * 3.2) * step(0.0, uTime - aLit);
-          vHot = vHere * exp(-age * 1.6) + again;
+          float grow = vHere * (1.0 - exp(-age * 5.0) * cos(age * 14.0));
+          float again = exp(-max(uTime - aLit, 0.0) * 3.0) * step(0.0, uTime - aLit);
+          float wave = 0.0; // each new bar sends a wave out through the rest
+          for (int i = 0; i < ${KICKS}; i++) {
+            float since = uTime - uKick[i].y; if (since < 0.0 || since > 2.0) continue;
+            float d = abs(aSlot - uKick[i].x) - since * 26.0;
+            wave += exp(-d * d * 0.09) * exp(-since * 2.6) * uKick[i].z;
+          }
+          vHot = vHere * (exp(-age * 1.7) * 1.4 + wave * 0.8) + again;
           float a = mix(${LEFT.toFixed(4)}, ${RIGHT.toFixed(4)}, (aSlot + 0.5) / uSlots);
-          float wide = (${(LEFT - RIGHT).toFixed(4)} * ${R.toFixed(1)} / uSlots) * 0.56;
-          float tall = mix(0.03, aTall * (1.0 + again * 0.3), grow);
-          vec3 p = position * vec3(wide, tall, 0.5);
+          float wide = (${(LEFT - RIGHT).toFixed(4)} * ${R.toFixed(1)} / uSlots) * 0.62;
+          float tall = mix(0.03, aTall * (1.0 + again * 0.35 + wave * 0.6), grow);
+          vSize = vec3(wide, tall, 0.5); vFace = abs(normal);
+          vec3 p = position * vSize;
           vec3 out_ = vec3(cos(a), 0.0, sin(a)), side = vec3(-out_.z, 0.0, out_.x);
           vec3 at = out_ * ${R.toFixed(1)} + side * p.x + out_ * p.z + vec3(0.0, p.y + ${FLOOR.toFixed(2)} + 0.02, 0.0);
           vP = position; vN = side * normal.x + out_ * normal.z + vec3(0.0, normal.y, 0.0);
           gl_Position = aSlot < uSlots ? projectionMatrix * modelViewMatrix * vec4(at, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uColor; varying vec3 vP; varying float vHot; varying float vHere; varying vec3 vN;
+        uniform vec3 uColor; varying vec3 vP, vSize, vN, vFace; varying float vHot, vHere;
         void main() {
-          float up = vP.y, rim = max(smoothstep(0.38, 0.5, abs(vP.x)), smoothstep(0.42, 0.5, abs(vP.z)));
-          float face = 0.55 + 0.45 * abs(vN.z);
-          vec3 c = uColor * (0.10 + up * up * 0.75 + rim * 0.35 + smoothstep(0.96, 1.0, up) * 1.1) * face;
-          c += mix(uColor, vec3(1.0), 0.5) * vHot * (0.7 + up * 2.2);
-          c = mix(vec3(0.03, 0.05, 0.055), c, vHere);
-          gl_FragColor = vec4(c, 1.0);
+          vec3 gap = vec3(0.5 - abs(vP.x), min(vP.y, 1.0 - vP.y), 0.5 - abs(vP.z)) * vSize + vFace * 9.0;
+          float d = max(min(gap.x, min(gap.y, gap.z)), 0.0), px = min(fwidth(d), 0.05), wide = max(0.016, px * 0.8);
+          float line = 1.0 - smoothstep(wide - px, wide + px, d), soft = exp(-d / 0.05);
+          vec3 body = vec3(0.012, 0.018, 0.020) * (0.6 + 0.8 * abs(vN.z) + vN.y);
+          vec3 c = body + uColor * (line * 0.95 + soft * 0.06) + mix(uColor, vec3(1.0), 0.4) * vHot * (line * 2.6 + soft * 0.35 + 0.10 * vP.y);
+          gl_FragColor = vec4(mix(vec3(0.018, 0.026, 0.030), c, vHere), 1.0);
         }`,
     }), MAX);
     const one = new Matrix4();
     for (let i = 0; i < MAX; i++) this.bars.setMatrixAt(i, one);
     this.bars.frustumCulled = false;
-    this.head = new Shell(plates(finer(new OctahedronGeometry(0.24, 0), 2), 1), 0.24, { color: "#e2ddd2", fit: 0.8 });
+    this.head = new Shell(fracture(gem(new OctahedronGeometry(0.24, 0), 0.2), 3, 0.2), 0.24, { line: 0.024 });
     this.head.birth = 1;
     this.group.add(this.bars, this.head.mesh);
   }
@@ -82,7 +92,10 @@ export class Journal {
     this.count += 1;
   }
 
-  write(kind: string): void { this.reading = -1; this.put(kind, this.clock); this.heat = 1; }
+  write(kind: string): void {
+    this.reading = -1; this.put(kind, this.clock); this.heat = 1;
+    this.kicks[this.kick++ % KICKS].set((this.count - 1) % MAX, this.clock, kind === "request_model" ? 1 : 0.55, 0);
+  }
 
   set(count: number): void {
     if (count === 0) {
@@ -115,12 +128,12 @@ export class Journal {
     this.pen = damp(this.pen, this.reading >= 0 ? this.reading : Math.max(0, this.count - 1), this.reading >= 0 ? 16 : 9, dt);
     this.heat = damp(this.heat, 0, 3, dt);
     const u = this.bars.material.uniforms;
-    u.uTime.value = time; u.uSlots.value = this.slots; u.uCount.value = this.count;
+    u.uTime.value = time; u.uSlots.value = this.slots;
     this.along(this.pen, this.head.mesh.position, 1.95 - this.heat * 0.18);
     this.port.position.copy(this.head.mesh.position); this.port.position.y += 0.2;
     this.along(this.slots * 0.42, this.label.position, 1.5);
     this.head.mesh.rotation.y += dt * (1 + this.heat * 6);
-    this.head.color.copy(LIGHT.saved); this.head.gain = 0.6 + this.heat * 2;
-    this.head.update(dt, time);
+    this.head.color.copy(LIGHT.saved); this.head.gain = 1.2 + this.heat * 1.6;
+    this.head.update(dt);
   }
 }

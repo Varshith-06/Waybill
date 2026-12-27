@@ -1,17 +1,10 @@
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, Color, Mesh, MeshBasicMaterial,
+  BoxGeometry, BufferGeometry, Color, Mesh, MeshBasicMaterial,
   Object3D, ShaderMaterial, SphereGeometry, Float32BufferAttribute,
 } from "three";
 
-/** A soft round glow, for coronas. */
-export const halo = (() => {
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const g = c.getContext("2d")!, r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [at, a] of [[0, 1], [0.12, 0.62], [0.3, 0.22], [0.6, 0.05], [1, 0]]) r.addColorStop(at, `rgba(255,255,255,${a})`);
-  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-  return new CanvasTexture(c);
-})();
+/** Pixels per unit of height on screen, so lines and motes can keep a sensible size. */
+export const PX = { value: 900 };
 
 /** A lamp: dark until told otherwise, bright enough to bloom when it is. */
 export const lamp = (color: Color, gain = 0): MeshBasicMaterial =>
@@ -70,3 +63,18 @@ export function spot(parent: Object3D, x = 0, y = 0, z = 0): Object3D {
 /** Ease a value toward a target at the same speed on any frame rate. */
 export const damp = (from: number, to: number, rate: number, dt: number): number =>
   to + (from - to) * Math.exp(-rate * dt);
+
+/** A value on a spring: push it and it swings back. */
+export class Spring {
+  speed = 0;
+  constructor(public at: number, private stiff = 150, private drag = 13) {}
+  update(to: number, dt: number): number {
+    // Small steps, so a slow frame cannot throw it across the room.
+    for (let left = dt; left > 0; left -= 0.012) {
+      const h = Math.min(left, 0.012);
+      this.speed += ((to - this.at) * this.stiff - this.speed * this.drag) * h;
+      this.at += this.speed * h;
+    }
+    return this.at;
+  }
+}

@@ -2,12 +2,12 @@ import { Color, Group, Object3D, PointLight, Vector3 } from "three";
 import { KERNEL_EVENTS, type Trace } from "../run/types";
 import { Agent, type Look } from "./agent";
 import { Floor } from "./floor";
+import { Flares, Rings, Streaks } from "./fx";
 import { Journal } from "./journal";
 import { damp, spot } from "./make";
 import { FLOOR, LIGHT } from "./palette";
 import { Courier, Crystal, GateRing, KernelCube, MemoryCylinder, Pyramid, Tiles } from "./parts";
 import type { Shell } from "./shell";
-import { Flares, Sparks } from "./sparks";
 import { Wire } from "./wire";
 
 export type PartId = "kernel" | "gate" | "scheduler" | "journal" | "events" | "model"
@@ -19,8 +19,11 @@ export type Tag = { text: string; tone: Tone; at: Vector3; fade: number };
 type Rider = Tag & { wire: Wire; t: number; speed: number; back: boolean; linger: number };
 export type Member = { pid: number; parent: number | null; state: string; makes: string[]; needs: string[] };
 type Beat = { at: number; run: () => void };
+/** A shock running through the picture itself. */
+export type Shock = { at: Vector3; age: number; gain: number };
 
 const v = (x = 0, y = 0, z = 0): Vector3 => new Vector3(x, y, z);
+const UP = v(0, 1, 0);
 const COOL = new Color("#8fa8b0"), WARM = new Color("#b9a98c");
 const LEVEL = 4.05; // how high the agents float
 const FIRST = -6.4, LAST = 6.0; // where the first and last column of agents sit
@@ -37,6 +40,7 @@ export class World {
   readonly root = new Group();
   readonly floor = new Floor();
   readonly tags: Rider[] = [];
+  readonly shocks: Shock[] = [];
   /** Something the camera may want to look at. */
   onScene: () => void = () => {};
   shake = 0;
@@ -49,7 +53,8 @@ export class World {
   private tiles = new Tiles();
   private crystal = new Crystal();
   private journal = new Journal();
-  private sparks = new Sparks();
+  private streaks = new Streaks();
+  private rings = new Rings();
   private flares = new Flares();
   private agents = new Map<number, Agent>();
   private gone: Agent[] = [];
@@ -57,11 +62,11 @@ export class World {
   private down = new Map<number, Wire>(); // each agent to the kernel
   private kin = new Map<number, Wire>(); // parent to child
   private links = new Map<string, Wire>(); // whoever announces to whoever waits
-  private line = this.wire(0.075, COOL); // kernel to model
-  private pen = this.wire(0.07, COOL); // kernel to journal
-  private shelf = this.wire(0.06, COOL); // kernel to files
-  private recallLine = this.wire(0.055, COOL); // kernel to memory
-  private clockLine = this.wire(0.045, COOL); // scheduler to kernel
+  private line = this.wire(0.1, COOL); // kernel to model
+  private pen = this.wire(0.085, COOL); // kernel to journal
+  private shelf = this.wire(0.075, COOL); // kernel to files
+  private recallLine = this.wire(0.07, COOL); // kernel to memory
+  private clockLine = this.wire(0.055, COOL); // scheduler to kernel
   private entry = this.wire(0.07, WARM); // your prompt, coming in
   private exit = this.wire(0.07, WARM); // the answer, going out
   private fixed: Anchor[];
@@ -89,6 +94,8 @@ export class World {
   private nextIdle = 5;
   private slack = 0;
   private broken = false;
+  private reviving = new Set<number>(); // agents whose light is still on its way to put them back together
+  private falling = 0; // light being drawn into the model, in motes owed
   private lights = Array.from({ length: 5 }, () => new PointLight("#fff", 0, 9, 1.6));
   private alarm = new PointLight(LIGHT.stop, 0, 46, 1.1);
   private a = v(); private b = v();
@@ -102,14 +109,16 @@ export class World {
     this.crystal.group.position.set(9.5, -0.1, -4.4);
     this.alarm.position.set(0, 7, 5);
     this.root.add(this.floor.mesh, this.kernel.group, this.gate.group, this.pyramid.group, this.memory.group,
-      this.tiles.group, this.crystal.group, this.journal.group, this.sparks.points, this.flares.points, this.alarm, ...this.lights);
+      this.tiles.group, this.crystal.group, this.journal.group, this.streaks.mesh, this.rings.mesh, this.flares.points, this.alarm, ...this.lights);
     this.fixed = [
-      { id: "kernel", at: spot(this.root, 0, -0.5, 1.3) }, { id: "gate", at: spot(this.root, 1.45, 2.25, 0) },
+      { id: "kernel", at: spot(this.root, -1.6, 0.3, 1.15) }, { id: "gate", at: spot(this.root, 1.45, 2.25, 0) },
       { id: "scheduler", at: this.pyramid.top }, { id: "journal", at: this.journal.label },
       { id: "events", at: this.linkAt }, { id: "model", at: this.crystal.top }, { id: "files", at: this.tiles.top },
       { id: "memory", at: this.memory.top }, { id: "couriers", at: this.lineAt }, { id: "prompt", at: this.entryAt },
     ];
     this.exit.grown = this.entry.grown = 0; this.journal.set(17);
+    let first = true;
+    this.kernel.each((s) => { if (first) s.onWhole = () => this.locked(this.kernel.group.position, LIGHT.ask, 1.5); first = false; });
     CAST.forEach((m, i) => this.later(0.5 + i * 0.32, () => { if (this.resting) this.join(m, false); }));
   }
 
@@ -144,23 +153,29 @@ export class World {
     this.arrange();
     a.at.copy(a.to);
     const parent = m.parent === null ? undefined : this.agents.get(m.parent);
-    const line = this.wire(0.06, COOL);
+    const line = this.wire(0.075, COOL);
     this.down.set(m.pid, line);
     line.grown = 0;
+    a.shell.onWhole = () => { a.knock(UP, 1.2); this.locked(a.group.position, a.tint, 0.9); };
+    a.onLock = () => {
+      this.locked(a.group.position, LIGHT.ask, a.parent === null ? 1.5 : 1.1);
+      line.grow(0.5, () => { this.gate.check(a.to, true); this.land(line, false, LIGHT.ask, 1); });
+    };
     const arrive = (): void => {
-      if (a.leaving) return;
+      if (a.leaving || a.shown) return;
       a.born();
-      this.floor.ring(a.to, LIGHT.ask, 1);
-      this.later(0.6, () => { this.sparks.throw(a.group.position, 26, 1.7); this.floor.ring(a.to, LIGHT.signal, 0.7); });
-      this.later(0.5, () => line.grow(0.6, () => { this.gate.check(a.to, true); this.kernel.shell.hit(line.ends[3], LIGHT.ask); }));
+      // Light falls in from all around, then the chunks, then it locks.
+      this.streaks.gather(a.to, 130, 3.4, LIGHT.ask, 0.95, 0.5);
+      this.streaks.gather(a.to, 40, 2.2, LIGHT.signal, 0.6, 0.3);
+      this.floor.ring(a.to, LIGHT.ask, 0.7);
     };
     if (parent) {
-      const w = this.wire(0.045, COOL);
+      const w = this.wire(0.06, COOL);
       this.kin.set(m.pid, w);
       parent.fire(LIGHT.ask, 1.2);
-      w.grow(quick ? 0.25 : 0.6, arrive);
+      w.grow(quick ? 0.25 : 0.55, arrive);
     } else if (m.pid < 0 || quick) arrive();
-    else this.entry.grow(0.45, () => this.entry.send({ color: LIGHT.signal, seconds: 0.5, gain: 2.2, tail: 0.3, arrive }));
+    else this.entry.grow(0.45, () => this.entry.send({ color: LIGHT.signal, seconds: 0.55, gain: 2.6, tail: 0.35, arrive }));
     return a;
   }
 
@@ -187,7 +202,7 @@ export class World {
     });
     for (const to of all) for (const from of feeds(to)) {
       const id = `${from.pid}>${to.pid}`;
-      if (!this.links.has(id)) { const w = this.wire(0.05, WARM); w.grow(0.9); this.links.set(id, w); }
+      if (!this.links.has(id)) { const w = this.wire(0.07, WARM); w.grow(0.9); this.links.set(id, w); }
     }
   }
 
@@ -226,12 +241,12 @@ export class World {
     for (const w of this.all()) { w.clear(); w.flow(null); }
     this.exit.grown = this.entry.grown = 0;
     this.repair();
-    this.replayed = 0; this.target = 1; this.resting = false; this.pyramid.running = 0;
+    this.replayed = 0; this.target = 1; this.resting = false; this.pyramid.running = 0; this.reviving.clear();
   }
 
   /** Back to the opening scene. */
   rest(): void {
-    this.resting = true; this.nextIdle = this.clock + 4; this.journal.set(17);
+    this.resting = true; this.nextIdle = this.clock + 4; this.journal.set(17); this.idleFacts = 0;
     CAST.forEach((m, i) => this.later(0.6 + i * 0.3, () => { if (this.resting) this.join(m, false); }));
   }
 
@@ -241,7 +256,7 @@ export class World {
     for (const m of members) {
       const a = this.join(m, true);
       a.look = m.state === "Finished" ? "done" : "waiting"; this.looks.set(m.pid, a.look);
-      a.born();
+      a.appear();
       if (a.look !== "done") a.shell.shatter();
     }
     this.beats = [];
@@ -269,29 +284,65 @@ export class World {
     if (this.tags.length < 7) this.tags.push({ text, tone, wire, back, at: v(), fade: 0, t: 0, speed: 1 / seconds, linger: 0.55 });
   }
 
+  /** Chunks have just locked together: everything around feels it. */
+  private locked(at: Vector3, color: Color, force: number): void {
+    this.rings.open(at, 3.3 * force, color, 1.5, 0.85);
+    this.rings.open(at, 2.4 * force, LIGHT.signal, 1.1, 0.6, v(0.35, 1, 0.2));
+    this.streaks.burst(at, Math.round(100 * force), 7 * force, color, { fall: 1.1, life: 0.95 });
+    this.streaks.burst(at, Math.round(26 * force), 11 * force, LIGHT.signal, { fall: 0.4, life: 0.5, size: 0.022 });
+    this.floor.ring(at, color, 1.5 * force);
+    this.shocks.push({ at: at.clone(), age: 0, gain: 0.34 * force });
+  }
+
+  /** A light reaches the end of its wire: a splash, and a ring square to the way it came. */
+  private land(wire: Wire, back: boolean, color: Color, force: number): void {
+    const at = wire.ends[back ? 0 : 3], way = wire.heading(back, v());
+    this.rings.open(at, 0.55 + 0.42 * force, color, 0.9 * Math.min(1.6, force), 0.5, way);
+    this.streaks.burst(at, Math.round(7 + 11 * force), 2.4 + 1.5 * force, color, { aim: way.multiplyScalar(-1), spread: 1.05, life: 0.5, fall: 0.9 });
+  }
+
   /** Agent to kernel, through the ring. */
   private ask(pid: number, seconds: number, allowed = true): void {
     const wire = this.down.get(pid), a = this.agents.get(pid);
     if (!wire || !a) return;
     const color = allowed ? LIGHT.ask : LIGHT.stop;
-    a.fire(color, 0.5);
-    wire.send({ color, seconds, gain: 1.3, arrive: () => {
-      this.gate.check(a.at, allowed); this.kernel.feel(color, 0.5); this.kernel.shell.hit(wire.ends[3], color);
+    a.fire(color, 0.5); a.knock(wire.heading(false, v()), -1.1);
+    this.later(seconds * 0.74, () => {
+      this.gate.check(a.at, allowed);
+      this.rings.open(this.gate.group.position, 2.1, allowed ? LIGHT.saved : LIGHT.stop, allowed ? 0.4 : 1.8, 0.5, UP);
+    });
+    wire.send({ color, seconds, gain: 1.7, tail: 0.24, arrive: () => {
+      this.kernel.feel(color, 0.5); this.kernel.hit(wire.ends[3], color, 1.1); this.land(wire, false, color, 1);
+      if (allowed) this.kernel.work();
     } });
   }
 
   private answer(pid: number, seconds: number, color: Color, strong: boolean): void {
-    this.down.get(pid)?.send({ color, seconds, back: true, gain: strong ? 1.9 : 0.9, tail: strong ? 0.26 : 0.14, arrive: () => {
+    const wire = this.down.get(pid);
+    wire?.send({ color, seconds, back: true, beads: strong, gain: strong ? 2.1 : 1.1, tail: strong ? 0.3 : 0.18, arrive: () => {
       const a = this.agents.get(pid);
       if (!a) return;
-      if (strong) a.fire(color, 1.3);
-      a.shell.hit(this.down.get(pid)!.ends[0], color, strong ? 1.4 : 0.6);
+      if (strong) a.fire(color, 1.2);
+      a.knock(wire.heading(true, v()), strong ? 2.6 : 0.9);
+      a.shell.hit(wire.ends[0], color, strong ? 1.6 : 0.7); this.land(wire, true, color, strong ? 1.5 : 0.5);
+    } });
+  }
+
+  /** The AI model's reply comes home as a stream, and every bead of it lands. */
+  private reply(seconds: number, ok: boolean): void {
+    const color = ok ? LIGHT.saved : LIGHT.stop, w = this.line;
+    this.crystal.pulse(3); this.crystal.shell.hit(w.ends[3], color, 2);
+    this.rings.open(this.crystal.group.position, 3.6, color, 1, 0.8);
+    this.streaks.burst(this.crystal.group.position, 46, 6, color, { fall: 0.2, life: 0.7 });
+    w.send({ color, seconds, back: true, beads: true, gain: 2.1, tail: 0.3, arrive: () => {
+      this.kernel.feel(color, 0.8); this.kernel.work();
+      for (let i = 0; i < 4; i++) this.later(i * 0.09, () => { this.kernel.hit(w.ends[0], color, 1.1); this.land(w, true, color, 0.9); });
     } });
   }
 
   private calling(pid: number, on: boolean): void {
     if (on) this.out.add(pid); else this.out.delete(pid);
-    this.down.get(pid)?.flow(on ? LIGHT.model : null);
+    this.down.get(pid)?.flow(on ? LIGHT.model : null, false, 0.75);
     this.line.flow(this.out.size ? LIGHT.model : null);
   }
 
@@ -300,8 +351,7 @@ export class World {
       case "boot":
         this.resting = false; this.target = 1; this.broken = false; this.replayed = 0;
         this.kernel.feel(LIGHT.ask, 1.4);
-        if (e.recovered) this.repair();
-        this.floor.ring(v(), e.recovered ? LIGHT.saved : LIGHT.ask, 1.3);
+        if (e.recovered) this.revive(); else this.floor.ring(v(), LIGHT.ask, 1.3);
         break;
 
       case "proc": {
@@ -326,17 +376,18 @@ export class World {
           a = this.agents.get(e.pid);
           if (a) a.look = look;
         } else {
-          a.shell.mend();
+          if (!this.reviving.has(e.pid)) a.shell.mend();
           this.act(e.pid, 0, () => { const x = this.agents.get(e.pid); if (x) x.look = look; });
         }
         if (look === "done" && was !== "done" && e.parent !== null && was !== undefined)
           this.act(e.pid, 0.6, (s) => {
-            this.floor.ring(this.agents.get(e.pid)?.at ?? v(), LIGHT.saved, 0.8);
-            this.kin.get(e.pid)?.send({ color: LIGHT.saved, seconds: Math.max(0.5, s), back: true, gain: 1.4,
-              arrive: () => this.agents.get(e.parent!)?.fire(LIGHT.saved, 0.8) });
+            const at = this.agents.get(e.pid)?.at;
+            if (at) { this.floor.ring(at, LIGHT.saved, 1); this.rings.open(at, 2.6, LIGHT.saved, 1.1, 0.8); this.streaks.burst(at, 40, 4.5, LIGHT.saved, { life: 0.8 }); }
+            this.kin.get(e.pid)?.send({ color: LIGHT.saved, seconds: Math.max(0.5, s), back: true, gain: 1.9, tail: 0.3,
+              arrive: () => { const p = this.agents.get(e.parent!), w = this.kin.get(e.pid); if (p && w) { p.fire(LIGHT.saved, 0.8); p.knock(w.heading(true, v()), 1.6); this.land(w, true, LIGHT.saved, 1); } } });
           });
         if (e.state === "Running") {
-          if (!this.running.has(e.pid)) this.clockLine.send({ color: LIGHT.ask, seconds: 0.3, gain: 0.8 });
+          if (!this.running.has(e.pid)) this.clockLine.send({ color: LIGHT.ask, seconds: 0.3, gain: 1.2 });
           this.running.add(e.pid); this.pyramid.touch(this.running.size - 1);
         } else this.running.delete(e.pid);
         this.pyramid.running = this.running.size;
@@ -353,14 +404,15 @@ export class World {
         if (e.op === "memory") this.act(e.pid, 0.4, (s) => {
           const keep = e.tool_op === "store" || e.tool_op === "remember";
           this.say(`${keep ? "remember" : "look up"} ${e.detail}`, "signal", this.recallLine, 0.9);
-          this.recallLine.send({ color: LIGHT.signal, seconds: s, back: !keep, gain: 1.5, arrive: () => this.memory.touch(keep) });
+          this.memory.expect(keep, s);
+          this.recallLine.send({ color: LIGHT.signal, seconds: s, back: !keep, gain: 2, tail: 0.28, arrive: () => { this.memory.touch(keep); this.land(this.recallLine, !keep, LIGHT.signal, 1.3); } });
         });
         break;
 
       case "intent": // written down before it is sent
-        this.act(e.pid, 0.12, (s) => this.pen.send({ color: LIGHT.ask, seconds: s * 2, gain: 0.6 }));
+        this.act(e.pid, 0.12, (s) => this.pen.send({ color: LIGHT.ask, seconds: s * 2, gain: 0.9 }));
         if (e.target.startsWith("model")) this.act(e.pid, 0, () => this.calling(e.pid, true));
-        else this.act(e.pid, 0.4, (s) => this.shelf.send({ color: LIGHT.ask, seconds: s, gain: 1.2 }));
+        else this.act(e.pid, 0.4, (s) => this.shelf.send({ color: LIGHT.ask, seconds: s, gain: 1.6, arrive: () => this.land(this.shelf, false, LIGHT.ask, 0.8) }));
         break;
 
       case "courier": {
@@ -368,7 +420,12 @@ export class World {
         this.pods.set(e.key, pod);
         if (e.pid !== null) this.podOf.set(e.pid, e.key);
         this.root.add(pod.mesh);
-        this.act(e.pid ?? 0, 0.1, () => { pod.speed = 1 / 0.75; this.kernel.shell.hit(this.line.ends[0], LIGHT.model); });
+        this.act(e.pid ?? 0, 0.1, () => {
+          pod.speed = 1 / 0.75; this.kernel.hit(this.line.ends[0], LIGHT.model, 1.1);
+          this.line.send({ color: LIGHT.model, seconds: 0.75, gain: 2, tail: 0.3, arrive: () => {
+            this.crystal.pulse(-2.4); this.crystal.shell.hit(this.line.ends[3], LIGHT.model, 2); this.land(this.line, false, LIGHT.model, 1.6);
+          } });
+        });
         break;
       }
 
@@ -384,14 +441,11 @@ export class World {
 
       case "model": {
         const key = this.podOf.get(e.pid), pod = key ? this.pods.get(key) : undefined;
-        const color = e.ok ? LIGHT.saved : LIGHT.stop;
         if (key) this.landed.add(key);
         this.act(e.pid, 0.5, (s) => {
           this.calling(e.pid, false);
           pod?.home(s, () => { pod.state = "gone"; });
-          this.line.send({ color, seconds: s, back: true, gain: 1.6, tail: 0.24, arrive: () => {
-            this.kernel.feel(color, 0.8); this.kernel.shell.hit(this.line.ends[0], color, 1.3);
-          } });
+          this.reply(s, e.ok);
         });
         break;
       }
@@ -400,14 +454,14 @@ export class World {
         if (e.path) this.act(e.pid, 0.35, (s) => {
           if (e.op === "write") { this.tiles.touch(e.path!); this.floor.ring(this.tiles.group.position, LIGHT.saved, 0.7); }
           this.say(`${e.op} ${e.path}`, "saved", this.shelf, 1, e.op !== "write");
-          this.shelf.send({ color: LIGHT.saved, seconds: s, back: true, gain: 1.3 });
+          this.shelf.send({ color: LIGHT.saved, seconds: s, back: true, gain: 1.7, arrive: () => this.land(this.shelf, true, LIGHT.saved, 0.8) });
         });
         break;
 
       case "journal": {
-        if (e.op === "log") { this.journal.write("log"); break; }
+        if (e.op === "log") break; // the page does not count these as steps either
         const big = e.op === "request_model" || e.op === "wait_all";
-        this.act(e.pid, 0.24, (s) => this.pen.send({ color: LIGHT.saved, seconds: s, gain: 1.4, arrive: () => this.journal.write(e.op) }));
+        this.act(e.pid, 0.24, (s) => this.pen.send({ color: LIGHT.saved, seconds: s, gain: 1.8, arrive: () => this.saved(e.op) }));
         this.act(e.pid, 0.34, (s) => this.answer(e.pid, s, big ? LIGHT.saved : LIGHT.ask, big));
         break;
       }
@@ -423,7 +477,7 @@ export class World {
         this.act(e.pid, 0.1, () => {
           this.journal.recall(i);
           this.pen.send({ color: LIGHT.saved, seconds: 0.16, back: true, gain: 1.4 });
-          this.kernel.feel(LIGHT.ask, 0.3);
+          this.kernel.feel(LIGHT.ask, 0.3); this.kernel.work();
           this.answer(e.pid, 0.24, LIGHT.saved, e.op === "request_model");
         });
         break;
@@ -442,37 +496,61 @@ export class World {
 
   /** One agent's announcement, along the wire to whoever was waiting for it. */
   private signal(from: number, to: number, text: string): void {
+    const w = this.links.get(`${from}>${to}`);
+    if (w) this.say(text, "signal", w, 1.0);
+    this.hand(from, to);
+  }
+  private hand(from: number, to: number): void {
     const w = this.links.get(`${from}>${to}`), hit = (): void => {
       const a = this.agents.get(to);
-      if (a) { a.fire(LIGHT.signal, 1.6); a.shell.hit(w?.ends[3] ?? a.at, LIGHT.signal, 1.6); this.floor.ring(a.at, LIGHT.signal, 0.8); }
+      if (!a) return;
+      a.fire(LIGHT.signal, 1.6); a.shell.hit(w?.ends[3] ?? a.at, LIGHT.signal, 1.9); this.floor.ring(a.at, LIGHT.signal, 1);
+      if (w) { a.knock(w.heading(false, v()), 3); this.land(w, false, LIGHT.signal, 1.9); }
     };
     this.agents.get(from)?.fire(LIGHT.signal, 1.2);
     if (!w) { hit(); return; }
-    this.say(text, "signal", w, 1.0);
-    w.send({ color: LIGHT.signal, seconds: 0.9, gain: 2.4, tail: 0.3, arrive: hit });
+    w.send({ color: LIGHT.signal, seconds: 0.9, gain: 2.6, tail: 0.38, arrive: hit });
   }
 
   private finale(answered: boolean): void {
     for (const p of this.pods.values()) p.state = "gone";
     this.out.clear(); this.line.flow(null);
-    this.journal.sweep(1.2);
-    this.floor.ring(v(), LIGHT.saved, 1.6);
-    [...this.agents.values()].sort((a, b) => a.at.x - b.at.x).forEach((a, i) => this.later(0.16 * i, () => {
-      a.fire(LIGHT.saved, 1.6); a.shell.hit(a.at, LIGHT.saved, 1.6); this.floor.ring(a.at, LIGHT.saved, 0.9);
-    }));
+    // Everything that was saved runs back through the kernel and out to every agent.
+    this.journal.sweep(0.9);
+    this.pen.send({ color: LIGHT.saved, seconds: 0.5, back: true, beads: true, gain: 2, tail: 0.4, arrive: () => {
+      this.locked(this.kernel.group.position, LIGHT.saved, 1.2); this.kernel.feel(LIGHT.saved, 1);
+      for (let i = 0; i < 3; i++) this.kernel.work();
+    } });
+    const team = [...this.agents.values()].sort((a, b) => a.at.x - b.at.x);
+    team.forEach((a, i) => this.later(0.5 + 0.13 * i, () => this.down.get(a.pid)?.send({ color: LIGHT.saved, seconds: 0.4, back: true, gain: 2.2, tail: 0.34, arrive: () => {
+      a.fire(LIGHT.saved, 1.6); a.shell.hit(this.down.get(a.pid)!.ends[0], LIGHT.saved, 2); a.knock(UP, 3);
+      this.rings.open(a.at, 2.8, LIGHT.saved, 1.3, 0.9); this.streaks.burst(a.at, 60, 6, LIGHT.saved, { life: 1, fall: 0.9 }); this.floor.ring(a.at, LIGHT.saved, 1);
+    } })));
     if (!answered) return;
-    this.later(0.9, () => { this.tiles.answer(); this.exit.grow(0.7, () => {
-      this.say("your answer", "signal", this.exit, 1.4);
-      this.exit.send({ color: LIGHT.signal, seconds: 0.9, gain: 2.6, tail: 0.4 });
-      this.exit.flow(LIGHT.signal);
-    }); });
+    this.later(1.1 + 0.13 * team.length, () => {
+      this.tiles.answer(); this.shelf.send({ color: LIGHT.signal, seconds: 0.5, gain: 2.4, tail: 0.35, arrive: () => this.land(this.shelf, false, LIGHT.signal, 2) });
+      this.exit.grow(0.7, () => {
+        this.say("your answer", "signal", this.exit, 1.4);
+        this.exit.send({ color: LIGHT.signal, seconds: 0.9, gain: 2.8, tail: 0.5, beads: true });
+        this.exit.flow(LIGHT.signal);
+      });
+    });
+  }
+
+  /** A step is on disk: its bar shoots up and shoves the rest. */
+  private saved(op: string): void {
+    this.journal.write(op);
+    const at = this.journal.port.getWorldPosition(v()), big = op === "request_model";
+    this.rings.open(at, big ? 1.5 : 0.8, LIGHT.saved, big ? 1.2 : 0.6, 0.55, UP);
+    this.streaks.burst(at, big ? 26 : 9, big ? 4.5 : 2.6, LIGHT.saved, { aim: UP, spread: 0.5, life: 0.6, fall: 2.4 });
+    if (big) this.floor.ring(at, LIGHT.saved, 0.7);
   }
 
   // -- the crash ------------------------------------------------------------
 
   /** What dies with the kernel. Not here: journal, files, memory, couriers, the model. */
   private breakable(f: (s: Shell) => void): void {
-    f(this.kernel.shell); f(this.gate.shell); this.pyramid.each(f);
+    this.kernel.each(f); f(this.gate.shell); this.pyramid.each(f);
   }
 
   /** kill -9, in slow motion. Only what is on disk, or outside, keeps its light. */
@@ -481,16 +559,28 @@ export class World {
     for (const [pid, look] of this.looks) { const a = this.agents.get(pid); if (a) a.look = look; }
     this.target = 0; this.broken = true; this.flicker = 1; this.shake = 1; this.pace = 0.1; this.flashing = 1;
     this.alarm.intensity = 700;
-    this.running.clear(); this.pyramid.running = 0; this.out.clear();
+    this.running.clear(); this.pyramid.running = 0; this.out.clear(); this.reviving.clear();
     for (const w of this.all()) { w.flow(null); if (w !== this.line) w.clear(); }
+    for (const w of [...this.down.values(), ...this.kin.values(), ...this.links.values()]) if (w.grown < 1) w.grow(0.02);
+    const k = this.kernel.group.position;
     this.breakable((s) => s.shatter());
-    this.sparks.throw(this.kernel.group.position, 160, 5);
-    this.floor.ring(v(), LIGHT.stop, 2.4);
+    this.streaks.burst(k, 420, 15, LIGHT.stop, { fall: 2.2, life: 1.5, size: 0.022 });
+    this.streaks.burst(k, 160, 24, LIGHT.signal, { fall: 1, life: 0.9, size: 0.026 });
+    this.rings.open(k, 11, LIGHT.stop, 2.2, 1.0); this.rings.open(k, 7, LIGHT.signal, 1.6, 0.6, v(0.2, 1, 0.1));
+    this.shocks.push({ at: k.clone(), age: 0, gain: 1.5 });
+    this.floor.ring(v(), LIGHT.stop, 2.8);
+    // It takes the agents with it: the blast runs up each wire, and each one goes when it arrives.
     for (const a of this.agents.values()) {
       if (a.look === "done") continue; // it had already finished and exited
-      a.shell.birth = 1; a.shell.shatter();
-      this.sparks.throw(a.group.position, 70, 4);
-      this.floor.ring(a.at, LIGHT.stop, 1.6);
+      a.appear();
+      const wire = this.down.get(a.pid), blow = (): void => {
+        a.shell.shatter();
+        this.streaks.burst(a.group.position, 130, 11, LIGHT.stop, { fall: 2.2, life: 1.3, size: 0.02 });
+        this.streaks.burst(a.group.position, 40, 16, LIGHT.signal, { fall: 1, life: 0.7, size: 0.022 });
+        this.rings.open(a.group.position, 4, LIGHT.stop, 1.6, 0.8);
+        this.floor.ring(a.at, LIGHT.stop, 1.8);
+      };
+      if (wire) wire.send({ color: LIGHT.stop, seconds: 0.075, back: true, gain: 3, tail: 0.4, arrive: blow }); else blow();
     }
     for (const [key, pod] of this.pods) {
       if (pod.speed === 0) pod.speed = 1.4;
@@ -501,8 +591,24 @@ export class World {
   private repair(): void {
     this.broken = false;
     this.breakable((s) => s.mend());
-    [...this.agents.values()].sort((a, b) => a.at.x - b.at.x)
-      .forEach((a, i) => this.later(0.35 + i * 0.16, () => a.shell.mend()));
+    for (const a of this.agents.values()) a.shell.mend();
+  }
+
+  /** What was saved puts everything back: light runs from the journal to the kernel, then out to each agent. */
+  private revive(): void {
+    this.broken = false;
+    const dead = [...this.agents.values()].filter((a) => a.shell.broken).sort((a, b) => a.at.x - b.at.x);
+    dead.forEach((a, i) => { this.reviving.add(a.pid); this.free.set(a.pid, this.clock + 1.3 + i * 0.12); });
+    this.journal.sweep(0.45);
+    this.pen.send({ color: LIGHT.saved, seconds: 0.5, back: true, beads: true, gain: 2.4, tail: 0.45, arrive: () => {
+      this.breakable((s) => s.mend());
+      this.streaks.gather(this.kernel.group.position, 200, 6, LIGHT.saved, 1, 0.4);
+      this.floor.ring(v(), LIGHT.saved, 1.6);
+      dead.forEach((a, i) => this.later(0.12 * i, () => {
+        const wire = this.down.get(a.pid), mend = (): void => { this.reviving.delete(a.pid); a.shell.mend(); this.streaks.gather(a.at, 80, 4, LIGHT.saved, 0.9, 0.4); };
+        if (wire) wire.send({ color: LIGHT.saved, seconds: 0.35, back: true, gain: 2.2, tail: 0.34, arrive: mend }); else mend();
+      }));
+    } });
   }
 
   /** What is really on disk, for when the crash cut the picture short. */
@@ -579,22 +685,28 @@ export class World {
 
   private idle(): void {
     if (this.clock < this.nextIdle) return;
-    this.nextIdle = this.clock + 0.35 + Math.random() * 0.5;
-    const team = [...this.agents.values()].filter((a) => a.here);
-    if (team.length < 5) return;
+    this.nextIdle = this.clock + 0.55 + Math.random() * 0.6;
+    const team = [...this.agents.values()].filter((a) => a.here && a.look === "running");
+    if (this.agents.size < 5 || !team.length) return;
     const a = team[Math.floor(Math.random() * team.length)], roll = Math.random();
-    if (roll < 0.5) {
+    const still = (seconds: number, run: () => void): void => this.later(seconds, () => { if (this.resting) run(); });
+    if (roll < 0.5 && this.out.size < 2) { // one whole question, there and back
       this.ask(a.pid, 0.55);
-      this.later(0.7, () => { this.pen.send({ color: LIGHT.saved, seconds: 0.4, gain: 1.2, arrive: () => this.journal.size < 46 ? this.journal.write("request_model") : this.journal.sweep(1.6) }); });
-      this.later(0.9, () => this.answer(a.pid, 0.5, LIGHT.saved, true));
-    } else if (roll < 0.72) {
-      const id = [...this.links.keys()][Math.floor(Math.random() * this.links.size)];
-      if (id) { const [f, t] = id.split(">").map(Number); this.links.get(id)!.send({ color: LIGHT.signal, seconds: 0.9, gain: 2, tail: 0.3, arrive: () => { this.agents.get(t)?.shell.hit(this.links.get(id)!.ends[3], LIGHT.signal, 1.4); } }); this.agents.get(f)?.fire(LIGHT.signal, 0.7); }
-    } else {
-      this.line.send({ color: LIGHT.model, seconds: 0.9, gain: 1.5, arrive: () => { this.crystal.shell.hit(this.line.ends[3], LIGHT.model, 1.6);
-        this.line.send({ color: LIGHT.saved, seconds: 0.9, back: true, gain: 1.6, delay: 0.5 }); } });
-    }
+      still(0.6, () => { a.look = "calling"; this.calling(a.pid, true);
+        this.line.send({ color: LIGHT.model, seconds: 0.8, gain: 2, tail: 0.3, arrive: () => { this.crystal.pulse(-2.4); this.crystal.shell.hit(this.line.ends[3], LIGHT.model, 2); this.land(this.line, false, LIGHT.model, 1.6); } }); });
+      still(2.7, () => { this.calling(a.pid, false); this.reply(0.8, true); });
+      still(3.5, () => this.pen.send({ color: LIGHT.saved, seconds: 0.4, gain: 1.8, arrive: () => { if (this.journal.size < 46) this.saved("request_model"); else this.journal.sweep(1.2); } }));
+      still(3.6, () => { a.look = "running"; this.answer(a.pid, 0.55, LIGHT.saved, true); });
+    } else if (roll < 0.75) {
+      const ids = [...this.links.keys()].filter((id) => this.links.get(id)!.grown === 1), id = ids[Math.floor(Math.random() * ids.length)];
+      if (id) { const [f, t] = id.split(">").map(Number); this.hand(f, t); }
+    } else if (roll < 0.88) {
+      this.ask(a.pid, 0.5);
+      still(0.5, () => { const add = this.idleFacts < 4; this.memory.expect(add, 0.5);
+        this.recallLine.send({ color: LIGHT.signal, seconds: 0.5, back: !add, gain: 2, tail: 0.28, arrive: () => { if (add) this.idleFacts += 1; this.memory.touch(add); this.land(this.recallLine, !add, LIGHT.signal, 1.3); } }); });
+    } else { this.ask(a.pid, 0.5); still(0.55, () => this.pen.send({ color: LIGHT.saved, seconds: 0.35, gain: 1.6, arrive: () => { if (this.journal.size < 46) this.saved("log"); } })); still(0.6, () => this.answer(a.pid, 0.4, LIGHT.ask, false)); }
   }
+  private idleFacts = 0;
 
   update(real: number, time: number): void {
     this.pace = damp(this.pace, 1, this.pace < 0.5 ? 0.62 : 2.4, real);
@@ -617,16 +729,20 @@ export class World {
 
     const t = this.time, open = this.opened;
     this.breakable((s) => { s.open = open; }); this.memory.each((s) => { s.open = open * 0.6; }); this.crystal.shell.open = open * 0.6;
-    this.kernel.update(dt, t, p); this.gate.update(dt, t, p); this.pyramid.update(dt, t, p);
+    this.streaks.update(t); this.rings.update(t);
+    this.kernel.update(dt, t, p); this.gate.update(dt, p); this.pyramid.update(dt, p);
     this.memory.update(dt, t); this.tiles.update(dt, t); this.journal.update(dt, t);
     let out = 0;
     for (const [key, pod] of this.pods) {
       pod.update(dt, t, this.line);
       if (pod.state === "there" || (pod.state === "out" && pod.t > 0.85)) out += 1;
+      if (pod.moving) this.streaks.burst(pod.mesh.position, 2, 0.5, pod.color, { fall: 0, life: 0.7 });
       if (pod.spent) { this.root.remove(pod.mesh); this.pods.delete(key); }
     }
-    this.crystal.waiting = out; this.crystal.update(dt, t);
-    for (const a of [...this.agents.values(), ...this.gone]) { a.shell.open = open; a.update(dt, t, p); a.shell.update(dt, t); }
+    this.crystal.waiting = this.resting ? this.out.size : out; this.crystal.update(dt, t);
+    this.falling += dt * this.crystal.busy * 70; // while it thinks, light keeps falling into it
+    if (this.falling > 4) { this.streaks.gather(this.crystal.group.position, Math.floor(this.falling), 4.2, LIGHT.model, 1.1, 0.2); this.falling = 0; }
+    for (const a of [...this.agents.values(), ...this.gone]) { a.shell.open = open; a.update(dt, t, p); a.shell.update(dt); }
     this.gone = this.gone.filter((a) => { if (a.gone) this.root.remove(a.group); return !a.gone; });
     this.root.updateMatrixWorld();
     this.run();
@@ -639,6 +755,7 @@ export class World {
     const spots: { at: Vector3; color: Color; gain: number }[] = [];
     for (const w of this.all()) {
       w.power = p; w.update(dt, t);
+      if (w.tip(this.a)) { this.streaks.burst(this.a, 3, 1.6, LIGHT.ask, { fall: 0.7, life: 0.5 }); this.flares.add(this.a, LIGHT.signal, 1.5); }
       for (const h of w.heads(this.a)) { this.flares.add(this.a, h.color, h.gain * 1.1); spots.push({ at: this.a.clone(), color: h.color, gain: h.gain }); }
     }
     this.fading = this.fading.filter((w) => { if (w.grown <= 0) this.drop(w); return w.grown > 0; });
@@ -647,10 +764,11 @@ export class World {
     spots.sort((a, b) => b.gain - a.gain);
     this.lights.forEach((l, i) => {
       const s = spots[i];
-      if (s) { l.position.copy(s.at); l.color.copy(s.color); l.intensity = 5 + s.gain * 3; }
+      if (s) { l.position.copy(s.at); l.position.z += 0.55; l.position.y += 0.2; l.color.copy(s.color); l.intensity = 4 + s.gain * 2.5; this.floor.light(s.at, s.color, 0.5 + s.gain * 0.4); }
       else l.intensity = damp(l.intensity, 0, 9, dt);
     });
-    this.sparks.update(dt);
+    for (const s of this.shocks) s.age += dt;
+    while (this.shocks.length && (this.shocks[0].age > 1.6 || this.shocks.length > 4)) this.shocks.shift();
     this.floor.update(dt, t, 0.35 + 0.65 * p);
 
     for (const r of this.tags) {
