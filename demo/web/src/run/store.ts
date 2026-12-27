@@ -130,7 +130,7 @@ export class Store {
     this.set({ phase: "resuming", problem: null });
     this.say("Starting a fresh kernel and handing it the journal.", 9);
     const go = (): void => this.post({
-      type: "resume", sid: this.sid, token: this.token, copy: this.copy, seal: this.seal, ...this.state.model });
+      type: "resume", sid: this.sid, token: this.token, copy: this.copy, seal: this.seal, prompt: this.state.prompt, ...this.state.model });
     if (this.ws?.readyState === WebSocket.OPEN) go(); else this.open(go, "stopped");
   }
 
@@ -191,6 +191,11 @@ export class Store {
     switch (m.type) {
       case "session":
         this.sid = m.sid; this.token = m.token;
+        if (!m.recovered && this.state.crashes) {
+          this.tell({ kind: "reset" });
+          this.set({ agents: [], entries: [], files: [], answer: null, crashes: 0 });
+          this.say("Nothing had been saved when it stopped, so this run starts from the top.", 9);
+        }
         this.set({ phase: "running", kernel: m.kernel, flying: 0, problem: null, approval: null,
           agents: this.state.agents.map((x) => (x.doing === "killed" ? { ...x, doing: "coming back" } : x)) });
         break;
@@ -378,7 +383,7 @@ export class Store {
           break;
         case "done": {
           const gaveUp = (e.result as { incomplete?: boolean; reason?: string } | null)?.incomplete === true;
-          const ok = e.state === "Finished" && (!gaveUp || e.answer !== null);
+          const ok = e.answer !== null || (e.state === "Finished" && !gaveUp);
           const said = gaveUp || !e.result ? null : typeof e.result === "string" ? e.result : JSON.stringify(e.result, null, 2);
           Object.assign(patch, { phase: "finished", answer: e.answer ?? said, approval: null,
             problem: ok ? null : blame(gaveUp ? (e.result as { reason?: string }).reason ?? "" : e.reason ?? "", s.model.provider) });

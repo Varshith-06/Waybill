@@ -228,9 +228,25 @@ class Session:
             raise Refused("That model name has characters a model name can't have.")
         return provider, key, model
 
+    @staticmethod
+    def _prompt(msg: dict[str, Any]) -> str:
+        return str(msg.get("prompt") or "").strip()[:MAX_PROMPT]
+
+    def _begun(self) -> bool:
+        """Did the kernel live long enough to write down its first agent?"""
+        if not (self.folder / "runtime.db").exists():
+            return False
+        db = sqlite3.connect(self.folder / "runtime.db", timeout=5)
+        try:
+            return db.execute("SELECT 1 FROM processes LIMIT 1").fetchone() is not None
+        except sqlite3.OperationalError:  # killed before it had made the table
+            return False
+        finally:
+            db.close()
+
     async def start(self, msg: dict[str, Any]) -> None:
         self._idle()
-        prompt = str(msg.get("prompt") or "").strip()[:MAX_PROMPT]
+        prompt = self._prompt(msg)
         if not prompt:
             raise Refused("Type a prompt first.")
         provider, key, model = self._checked(msg)
@@ -256,9 +272,16 @@ class Session:
             self.settling.cancel()
             self.settling = None
         self.sid, self.folder = sid, ROOT / sid
-        if not (self.folder / "runtime.db").exists():
+        prompt = self._prompt(msg)
+        if not (self.folder / "runtime.db").exists() and (msg.get("copy") or not prompt):
             await self._restore(msg)
-        await self._launch("", provider, key, model, recover=True)
+        self.folder.mkdir(parents=True, exist_ok=True)
+        # Stopped before anything was written down: there is nothing to recover,
+        # so the same prompt starts from the top.
+        recover = await asyncio.to_thread(self._begun)
+        if not recover and not prompt:
+            raise Refused("The saved copy of this run is missing, so it can't be resumed.")
+        await self._launch(prompt, provider, key, model, recover=recover)
 
     async def _restore(self, msg: dict[str, Any]) -> None:
         copy = str(msg.get("copy") or "")

@@ -80,7 +80,7 @@ class Run:
                 await ws.send(json.dumps({"type": "crash"}))
                 if await self.until(ws, "crashed", "finished") == "finished":
                     return self
-                back = {"type": "resume", "sid": self.sid, "token": self.token}
+                back = {"type": "resume", "sid": self.sid, "token": self.token, "prompt": PROMPT}
                 if self.rng.random() < 0.5:  # elsewhere, later, with only the copy
                     await self.until(ws, "copy")
                     await ws.close()

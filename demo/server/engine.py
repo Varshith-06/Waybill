@@ -6,6 +6,8 @@ clean up. Started again with `recover`, it picks the run up from its journal.
 
 The tracer below only listens. It calls the kernel's own methods and reports
 what they did; nothing here changes how a call is made, journaled or replayed.
+What the demo does change, how long an agent waits for an event, is in
+patience.py.
 """
 
 from __future__ import annotations
@@ -18,10 +20,9 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
-from waybill import Kernel
+from patience import PatientKernel
 from waybill.agents.base import spec_of
 from waybill.agents.llm import LLMAgent
-from waybill.kernel.events import Event
 from waybill.kernel.store import Store
 from waybill.runtime.subproc import ProcessExecutor
 
@@ -32,12 +33,15 @@ BRIEF = (
     "You lead a small team and a person is watching it work. Create 2 to 4 "
     "specialists, one per action, each with a one-word role name. Give each the "
     "filesystem tool. Let some work in parallel and wire the others to wait for "
-    "their events. Create the agents that wait before the agents they wait for, "
-    "because an event published before its listener exists is missed. Tell each agent the user's request in its goal, "
-    "which file to write (notes under 90 words), and which files to read. The "
+    "their events. An event has exactly the same name in the publisher's "
+    "\"publishes\" and the waiter's \"subscribes\". Create the agents that wait "
+    "before the agents they wait for. Tell each agent the user's request in its "
+    "goal, which file to write (notes under 90 words), which files to read, and "
+    "which event to publish once its file is written. The "
     f"last agent must write the finished answer to {ANSWER}: Markdown, under 300 "
-    "words, addressed to the user. Then wait for your agents and finish with a "
-    "one-sentence result. Never use ask_human."
+    "words, addressed to the user. Then use wait with no event names, which "
+    "waits for all of your agents, and finish with a one-sentence result. Never "
+    "use ask_human."
 )
 
 _current: ContextVar[int | None] = ContextVar("agent_pid", default=None)
@@ -102,7 +106,7 @@ class TracedExecutor(ProcessExecutor):
         return child, ticket
 
 
-class TracedKernel(Kernel):
+class TracedKernel(PatientKernel):
     def __init__(self, **kw: Any) -> None:
         self._intent_of: dict[int, tuple[int, int, str]] = {}
         super().__init__(**kw)
@@ -198,11 +202,9 @@ def carry_over(kernel: TracedKernel, rows: list[dict[str, Any]]) -> None:
     """Hand a recovered runtime what its saved rows say each agent holds.
 
     Kernel(recover=True) restores processes and journals, but not the grants,
-    budget and event wiring that spawn gave them, nor events that arrived for
-    a wait the crash cut short. The rows and the event log have all of it.
+    budget and event wiring that spawn gave them. The rows have all of it.
+    Events are patience.py's business.
     """
-    journals = kernel.store.load_journals()
-    events = kernel.store.events(limit=2000)
     for row in rows:
         proc = kernel.table.get(row["pid"])
         kernel.perms.assign(proc.pid, set(row["permissions"]))
@@ -210,21 +212,10 @@ def carry_over(kernel: TracedKernel, rows: list[dict[str, Any]]) -> None:
         proc.budget_usd = row.get("budget_usd")
         proc.publishes = row.get("publishes")
         proc.subscribes = row.get("subscribes")
-        if not proc.alive:
-            continue
-        delivered: set[str] = set()
-        for entry in journals.get(proc.pid, []):
-            if entry["op"] == "wait_all" and isinstance(entry["value"], dict):
-                delivered |= set(entry["value"].get("events") or {})
-        for name in proc.subscribes or []:
-            kernel.bus.subscribe(proc.pid, name)
-        for row_event in events:
-            name = row_event["type"]
-            if proc.pid in row_event["subscribers"] and name not in delivered:
+        if proc.alive:
+            for name in proc.subscribes or []:
                 kernel.bus.subscribe(proc.pid, name)
-                kernel.bus.inboxes[proc.pid][name].append(Event(
-                    name, row_event["payload"], row_event["source_pid"], row_event["seq"]))
-        kernel._publish_row(proc)
+            kernel._publish_row(proc)
 
 
 def report(kernel: TracedKernel, rows: list[dict[str, Any]]) -> None:
