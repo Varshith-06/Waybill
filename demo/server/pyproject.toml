@@ -1,0 +1,14 @@
+[project]
+name = "waybill-demo-server"
+version = "0.1.0"
+description = "Runs the real Waybill kernel for the live demo"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.137",
+    "uvicorn[standard]>=0.49",
+    # The published runtime, unmodified. The demo adds nothing to it.
+    "waybill @ https://github.com/Varshith-06/Waybill/archive/767de72.tar.gz",
+]
+
+[tool.setuptools]
+py-modules = []  # an app, not a package: installing it only installs the above

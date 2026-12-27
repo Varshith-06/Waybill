@@ -27,6 +27,11 @@ graphify-out/
 .claude/settings.local.json
 
 
+# The live demo (demo/): packages, and local or deploy settings
+node_modules/
+.vercel/
+.env*
+
 # Editors / OS
 .vscode/
 .idea/
