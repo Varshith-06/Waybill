@@ -16,6 +16,10 @@ cost. If everything crashes, Waybill picks up where it left off.
 It is plain Python with no dependencies. Everything runs offline against a fake
 model until you give it a real one.
 
+**[Try the live demo](https://waybill-engine.vercel.app)**: send a prompt, watch the
+agents work in 3D, then kill everything halfway and resume it. You don't need an
+API key. The code is in [`demo/`](demo/).
+
 > Waybill used to be called AgentOS. Releases and archives made before the
 > rename, such as the Zenodo record
 > [10.5281/zenodo.23986523](https://doi.org/10.5281/zenodo.23986523), use the
