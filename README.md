@@ -21,7 +21,7 @@ model until you give it a real one.
 > [10.5281/zenodo.23986523](https://doi.org/10.5281/zenodo.23986523), use the
 > old name.
 
-> **The paper behind Waybill was accepted at AGENT 2027 @ ICSE 2027**, where 58
+> **The paper behind Waybill was accepted at AGENT 2027 @ ICSE 2027 (CORE Ranking A*)**, where 58
 > of 162 submissions (35.8%) were accepted. Read the
 > [camera-ready version](Crash_Testing_LLM_Agent_Recovery__Repeated_Calls__Wrong_Replies_and_the_Waybill_Runtime.pdf), or see [The paper](#the-paper) for what it
 > found.
